@@ -110,21 +110,35 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   }
   const currentOf = (qs: Question[]) => qs.find((q) => q.id === editing) ?? qs.find((q) => !isDone(q))
   const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
-  /** Demo helper: answer the current question at random and move on. */
-  const skipQuestion = (qs: Question[]) => {
-    const q = currentOf(qs)
-    if (!q) return false
-    const safe = q.options.filter((o) => !(q.flags ?? []).some((f) => (typeof f.match === 'string' ? f.match === o : f.match.test(o))))
-    const o = pick(safe.length ? safe : q.options)
-    setAnswers((a) => ({ ...a, [q.id]: q.multi ? [o] : o }))
-    if (q.multi) setConfirmed((c) => [...c, q.id])
+  /** Demo helper: answer every remaining question at random (follow-ups included) in one go. */
+  const skipQuestion = (stage: 'details' | 'after') => {
+    const acc: Answers = { ...answers }
+    const conf = new Set(confirmed)
+    let any = false
+    for (let i = 0; i < 80; i++) {
+      const qs = questionsFor(regionId, sensation, acc, person, stage, later)
+      const q = qs.find((x) => {
+        const v = acc[x.id]
+        const has = Array.isArray(v) ? v.length > 0 : !!v
+        return !has || (x.multi && !conf.has(x.id))
+      })
+      if (!q) break
+      const safe = q.options.filter((o) => !(q.flags ?? []).some((f) => (typeof f.match === 'string' ? f.match === o : f.match.test(o))))
+      const o = pick(safe.length ? safe : q.options)
+      const v = acc[q.id]
+      if (!(Array.isArray(v) ? v.length : v)) acc[q.id] = q.multi ? [o] : o
+      if (q.multi) conf.add(q.id)
+      any = true
+    }
+    setAnswers(acc)
+    setConfirmed([...conf])
     setEditing(null)
-    return true
+    return any
   }
   /** Demo helper: fill the current step at random and continue. */
   const skipStep = () => {
     if (step === 'details' || step === 'personal') {
-      if (!skipQuestion(step === 'details' ? visibleQuestions : afterQuestions)) go(1)
+      if (!skipQuestion(step === 'details' ? 'details' : 'after')) go(1)
       return
     }
     if (step === 'what') setSensation(pick(SENSATIONS.slice(0, 6)))
@@ -319,14 +333,14 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
 
         {step === 'details' && (
           <Q title={`About your ${region.name.toLowerCase()}`} sub="Questions adapt to your answers and history. Skip any you're unsure about.">
-            <QuestionFlow questions={visibleQuestions} current={currentOf(visibleQuestions)} ctx={ctx} answers={answers} onAnswer={setAnswer} onNext={(id) => { setConfirmed((c) => [...c, id]); setEditing(null) }} onEdit={setEditing} onSkip={() => skipQuestion(visibleQuestions)} onFinish={() => go(1)} />
+            <QuestionFlow questions={visibleQuestions} current={currentOf(visibleQuestions)} ctx={ctx} answers={answers} onAnswer={setAnswer} onNext={(id) => { setConfirmed((c) => [...c, id]); setEditing(null) }} onEdit={setEditing} onSkip={() => { skipQuestion('details'); setTimeout(() => go(1), 0) }} onFinish={() => go(1)} />
             <FlagNotes flags={detailFlags} />
           </Q>
         )}
 
         {step === 'personal' && (
           <Q title="A few more, just for you" sub="Based on how strong it is and how it's changing.">
-            <QuestionFlow questions={afterQuestions} current={currentOf(afterQuestions)} ctx={ctx} answers={answers} onAnswer={setAnswer} onNext={(id) => { setConfirmed((c) => [...c, id]); setEditing(null) }} onEdit={setEditing} onSkip={() => skipQuestion(afterQuestions)} onFinish={() => go(1)} />
+            <QuestionFlow questions={afterQuestions} current={currentOf(afterQuestions)} ctx={ctx} answers={answers} onAnswer={setAnswer} onNext={(id) => { setConfirmed((c) => [...c, id]); setEditing(null) }} onEdit={setEditing} onSkip={() => { skipQuestion('after'); setTimeout(() => go(1), 0) }} onFinish={() => go(1)} />
             <FlagNotes flags={detailFlags} />
           </Q>
         )}
@@ -686,8 +700,8 @@ function QuestionFlow({
                 Next
               </Button>
             )}
-            <Button size="sm" variant="ghost" onClick={onSkip} title="Demo: picks a random answer">
-              Skip <span className="text-[11px] font-normal text-navy-400">(demo)</span>
+            <Button size="sm" variant="ghost" onClick={onSkip} title="Demo: answers the remaining questions at random">
+              Skip to end <span className="text-[11px] font-normal text-navy-400">(demo)</span>
             </Button>
           </div>
         </div>
