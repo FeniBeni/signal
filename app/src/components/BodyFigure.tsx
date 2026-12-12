@@ -1,5 +1,4 @@
-// PLACEHOLDER body map. Team decision: Dastan's body map (feat/frontend-design)
-// replaces this file. Keep the exported names and props; see docs/team/INTEGRATION.md.
+// SIGNAL body map (SVG, front/back, 16 regions). Contract: docs/team/INTEGRATION.md.
 import { useMemo } from 'react'
 import { regionById } from '../lib/regions'
 import type { BodyView, HealthObservation, ObservationStatus, Side } from '../lib/types'
