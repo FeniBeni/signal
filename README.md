@@ -21,6 +21,3 @@ AI-powered longevity platform: an interactive body map that becomes a living, lo
 - `main` = tested, demo-ready code only.
 - One feature branch per member (see ROLES).
 - Never commit secrets (`.env` is ignored).
-
-## Team ownership
-- **Member 2 — Dastan:** frontend & design system, body map (3D/SVG), personal health assistant UI — branch `feat/frontend-design`
