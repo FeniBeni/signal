@@ -1,10 +1,13 @@
 import { List, PersonStanding, Plus, RefreshCcw, X } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { regionPattern } from '../lib/insights'
 import { REGIONS, regionById } from '../lib/regions'
 import { useStore } from '../lib/store'
 import type { BodyView, HealthObservation, ObservationStatus, Side } from '../lib/types'
+import { webglAvailable } from '../lib/webgl'
 import { BodyFigure, useRegionStatus } from './BodyFigure'
+
+const Body3D = lazy(() => import('./Body3D'))
 import { CheckInFlow } from './CheckInFlow'
 import { ObservationDetail, ObservationRow } from './Observation'
 import { Button, Card, cx, Modal, STATUS_META, StatusPill } from './ui'
@@ -46,6 +49,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
   const [checkIn, setCheckIn] = useState(false)
   const [detail, setDetail] = useState<HealthObservation | null>(null)
   const status = useRegionStatus(state.observations)
+  const [use3D, setUse3D] = useState(() => webglAvailable())
 
   useEffect(() => {
     if (openCheckIn && selected) setCheckIn(true)
@@ -69,6 +73,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
   }, [state.observations])
 
   // Figure height: fill the viewport below the header, never tiny.
+  const stageCls = variant === 'hero' ? 'h-[62vh] min-h-[420px] sm:h-[calc(100vh-250px)] sm:min-h-[520px] sm:max-h-[860px]' : 'h-[64vh] min-h-[440px] sm:h-[calc(100vh-235px)] sm:min-h-[540px] sm:max-h-[900px]'
   // On phones the width decides the size; from sm up the figure fills the viewport height.
   const figureCls =
     variant === 'hero'
@@ -164,9 +169,9 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
       <Card className="overflow-hidden">
         <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Map stage */}
-          <div className="relative bg-gradient-to-b from-surface to-canvas/60 p-4 sm:p-6">
+          <div className="relative bg-[radial-gradient(ellipse_at_50%_45%,#ffffff_0%,#f3f7fa_55%,#eaf0f5_100%)] p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              {variant === 'page' && mode === 'map' ? (
+              {variant === 'page' && mode === 'map' && !use3D ? (
                 <div className="flex rounded-lg bg-canvas p-1 ring-1 ring-line">
                   {(['front', 'back'] as BodyView[]).map((v) => (
                     <button
@@ -180,19 +185,19 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
                   ))}
                 </div>
               ) : (
-                <p className="text-[13px] font-medium text-navy-500">{mode === 'map' ? 'Tap any region' : 'All regions'}</p>
+                <p className="text-[13px] font-medium text-navy-500">{mode === 'map' ? (use3D ? '3D body' : 'Tap any region') : 'All regions'}</p>
               )}
               <div className="flex items-center gap-1">
-                {variant === 'page' && mode === 'map' && (
+                {variant === 'page' && mode === 'map' && !use3D && (
                   <button onClick={() => setView(view === 'front' ? 'back' : 'front')} className="mr-2 hidden items-center gap-1.5 text-[12px] font-medium text-navy-500 hover:text-navy-900 sm:flex">
                     <RefreshCcw size={13} /> Turn around
                   </button>
                 )}
                 <div className="flex rounded-lg border border-line bg-surface p-0.5" role="tablist" aria-label="Display mode">
-                  <button role="tab" aria-selected={mode === 'map'} onClick={() => setMode('map')} className={cx('flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium', mode === 'map' ? 'bg-navy-900 text-white' : 'text-navy-500')}>
+                  <button role="tab" aria-selected={mode === 'map'} onClick={() => setMode('map')} className={cx('flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium', mode === 'map' ? 'bg-teal-600 text-white' : 'text-navy-500')}>
                     <PersonStanding size={14} /> Map
                   </button>
-                  <button role="tab" aria-selected={mode === 'list'} onClick={() => setMode('list')} className={cx('flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium', mode === 'list' ? 'bg-navy-900 text-white' : 'text-navy-500')}>
+                  <button role="tab" aria-selected={mode === 'list'} onClick={() => setMode('list')} className={cx('flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium', mode === 'list' ? 'bg-teal-600 text-white' : 'text-navy-500')}>
                     <List size={14} /> List
                   </button>
                 </div>
@@ -200,7 +205,18 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
             </div>
 
             {mode === 'map' ? (
-              variant === 'hero' ? (
+              use3D ? (
+                <Suspense fallback={<div className={cx('mt-2 flex items-center justify-center text-[13px] text-navy-400', stageCls)}>Loading 3D body…</div>}>
+                  <Body3D
+                    status={status}
+                    selected={selected}
+                    onSelect={(r, s) => select(r, s)}
+                    initialView={initialView}
+                    onError={() => setUse3D(false)}
+                    className={cx('mt-2', stageCls)}
+                  />
+                </Suspense>
+              ) : variant === 'hero' ? (
                 <div className="mt-2 flex items-start justify-center gap-2 sm:gap-8">
                   {(['front', 'back'] as BodyView[]).map((v) => (
                     <figure key={v} className="flex min-w-0 flex-col items-center">
@@ -252,7 +268,7 @@ function RegionList({ status, selected, onSelect }: { status: Record<string, Obs
                 key={r.id}
                 onClick={() => onSelect(r.id)}
                 aria-pressed={selected === r.id}
-                className={cx('flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-[14px] transition-colors', selected === r.id ? 'border-navy-900 ring-1 ring-navy-900' : 'border-line hover:border-line-strong')}
+                className={cx('flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-[14px] transition-colors', selected === r.id ? 'border-teal-600 ring-1 ring-teal-600' : 'border-line hover:border-line-strong')}
               >
                 {r.name}
                 {status[r.id] ? <StatusPill status={status[r.id]} /> : <span className="text-[12px] text-navy-300">—</span>}

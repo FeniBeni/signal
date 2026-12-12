@@ -21,8 +21,8 @@ export function Logo({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center gap-2.5', className)}>
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden>
-        <rect width="28" height="28" rx="8" fill="#14213d" />
-        <path d="M5 15h4l2.5-6 4 11 2.5-5H23" fill="none" stroke="#8fcbc3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <rect width="28" height="28" rx="8" fill="#0d7480" />
+        <path d="M5 15h4l2.5-6 4 11 2.5-5H23" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="text-[15px] font-semibold tracking-[0.14em] text-navy-900">SIGNAL</span>
     </div>
@@ -131,7 +131,7 @@ function Toasts() {
   return (
     <div className="no-print pointer-events-none fixed bottom-20 right-4 z-[60] flex w-80 flex-col gap-2 lg:bottom-6" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl border border-line bg-navy-900 p-3.5 text-white shadow-lift">
+        <div key={t.id} className="animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl bg-navy-900 p-3.5 text-white shadow-lift">
           <div className="flex-1">
             <p className="text-[13px] font-medium">{t.title}</p>
             {t.body && <p className="mt-0.5 text-[12px] text-navy-300">{t.body}</p>}
@@ -151,7 +151,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen lg:pl-64">
       {/* Sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-canvas px-4 py-6 lg:flex">
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
         <Logo className="px-2" />
         <nav className="mt-8 flex flex-col gap-0.5" aria-label="Main">
           {NAV.map(({ to, label, icon: Icon }) => (
@@ -162,7 +162,7 @@ export function Layout({ children }: { children: ReactNode }) {
               className={({ isActive }) =>
                 cx(
                   'flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors',
-                  isActive ? 'bg-surface text-navy-900 shadow-soft ring-1 ring-line' : 'text-navy-500 hover:bg-navy-100/60 hover:text-navy-900',
+                  isActive ? 'bg-teal-50 text-teal-700' : 'text-navy-500 hover:bg-canvas hover:text-navy-900',
                 )
               }
             >
@@ -174,9 +174,9 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto space-y-3">
           {state.isDemo && (
-            <div className="rounded-xl border border-amber-200 bg-amber-100/60 p-3 text-[12px] text-amber-600">
-              <p className="font-semibold">Fictional demo data</p>
-              <p className="mt-0.5 text-navy-700">"Alex", 45, is a synthetic profile. No real health records are used.</p>
+            <div className="rounded-xl bg-canvas p-3 text-[12px] text-navy-500">
+              <p className="font-semibold text-navy-700">Fictional demo data</p>
+              <p className="mt-0.5">"Alex", 45, is a synthetic profile. No real health records are used.</p>
             </div>
           )}
           <p className="px-1 text-[11px] leading-relaxed text-navy-400">{SAFETY_LINE}</p>
@@ -184,7 +184,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Top bar */}
-      <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-8">
+      <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-white/85 px-4 py-3 backdrop-blur-md sm:px-8">
         <Logo className="lg:hidden" />
         <div className="hidden lg:block" />
         <div className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </div>
 
       {state.isDemo && (
-        <div className="no-print border-b border-amber-200 bg-amber-100/70 px-4 py-1.5 text-center text-[12px] text-amber-600 lg:hidden">
+        <div className="no-print border-b border-line bg-canvas px-4 py-1.5 text-center text-[12px] text-navy-500 lg:hidden">
           Fictional demo data — no real health records
         </div>
       )}
@@ -209,7 +209,7 @@ export function Layout({ children }: { children: ReactNode }) {
             key={to}
             to={to}
             end={to === '/'}
-            className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium', isActive ? 'text-navy-900' : 'text-navy-400')}
+            className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium', isActive ? 'text-teal-700' : 'text-navy-400')}
           >
             <Icon size={20} strokeWidth={1.8} />
             {label.replace('Health ', '')}

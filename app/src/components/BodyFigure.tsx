@@ -86,8 +86,8 @@ export function BodyFigure({ view, status, selected, onSelect, compact, classNam
         d={s.d}
         transform={mirrored ? MIRROR : undefined}
         className="region-shape"
-        fill={isSel ? '#14213d' : meta ? meta.fill : '#e9e7e1'}
-        stroke={isSel ? '#14213d' : meta ? meta.stroke : '#d3cfc5'}
+        fill={isSel ? '#0d7480' : meta ? meta.fill : '#e9edf2'}
+        stroke={isSel ? '#0a5c66' : meta ? meta.stroke : '#d5dbe3'}
         strokeWidth={isSel ? 1.6 : 1}
         strokeLinejoin="round"
         opacity={meta && st === 'resolved' && !isSel ? 0.85 : 1}
@@ -113,7 +113,7 @@ export function BodyFigure({ view, status, selected, onSelect, compact, classNam
               }
             : undefined
         }
-        onMouseEnter={(e) => interactive && !isSel && (e.currentTarget.style.fill = meta ? meta.stroke : '#cfe7e3')}
+        onMouseEnter={(e) => interactive && !isSel && (e.currentTarget.style.fill = meta ? meta.stroke : '#bfe6ea')}
         onMouseLeave={(e) => interactive && (e.currentTarget.style.fill = '')}
         style={{ pointerEvents: interactive ? 'auto' : 'none' }}
       >

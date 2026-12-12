@@ -349,13 +349,13 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
                   key={i.id}
                   onClick={() => setImpact(i.id)}
                   aria-pressed={impact === i.id}
-                  className={cx('flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-colors', impact === i.id ? 'border-navy-900 ring-1 ring-navy-900' : 'border-line hover:border-line-strong')}
+                  className={cx('flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-colors', impact === i.id ? 'border-teal-600 ring-1 ring-teal-600' : 'border-line hover:border-line-strong')}
                 >
                   <span>
                     <span className="block text-[14px] font-medium">{i.label}</span>
                     <span className="block text-[12px] text-navy-500">{i.hint}</span>
                   </span>
-                  {impact === i.id && <Check size={16} className="text-navy-900" />}
+                  {impact === i.id && <Check size={16} className="text-teal-600" />}
                 </button>
               ))}
             </div>

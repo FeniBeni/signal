@@ -114,7 +114,7 @@ export function Timeline() {
         </select>
         <div className="flex rounded-lg border border-line bg-surface p-1" role="tablist" aria-label="Period">
           {(['week', 'month', 'year', 'all'] as Period[]).map((p) => (
-            <button key={p} role="tab" aria-selected={period === p} onClick={() => setPeriod(p)} className={cx('rounded-md px-3 py-1.5 text-[13px] font-medium capitalize', period === p ? 'bg-navy-900 text-white' : 'text-navy-500 hover:text-navy-900')}>
+            <button key={p} role="tab" aria-selected={period === p} onClick={() => setPeriod(p)} className={cx('rounded-md px-3 py-1.5 text-[13px] font-medium capitalize', period === p ? 'bg-teal-600 text-white' : 'text-navy-500 hover:text-navy-900')}>
               {p === 'all' ? 'All time' : p}
             </button>
           ))}

@@ -3,7 +3,7 @@
 ## Base version
 Team decision (Walker): **the `feat/mvp-walker` build in `app/` is the base version of SIGNAL**, including its body map. Other branches integrate into it rather than replace it. Changes to shared screens should extend these components, not replace them.
 
-The body map lives in one file, `app/src/components/BodyFigure.tsx`. All other code uses it through this contract:
+The body map is **3D** (`app/src/components/Body3D.tsx`, three.js, built from simple shapes, no model files). It's lazy-loaded by `BodyMapExplorer.tsx`, which falls back to the 2D SVG `BodyFigure.tsx` when WebGL isn't available. Both share this contract:
 
 ```ts
 // app/src/components/BodyFigure.tsx

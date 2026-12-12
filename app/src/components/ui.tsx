@@ -14,7 +14,7 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
   const v: Record<Variant, string> = {
-    primary: 'bg-navy-900 text-white hover:bg-navy-700 shadow-sm',
+    primary: 'bg-teal-600 text-white hover:bg-teal-700',
     secondary: 'bg-surface text-navy-900 border border-line hover:border-line-strong hover:bg-canvas',
     ghost: 'text-navy-700 hover:bg-navy-100',
     danger: 'bg-alert-600 text-white hover:bg-alert-700',
@@ -32,7 +32,7 @@ export function Button({
 }
 
 export function Card({ className, children, as: As = 'section' }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' }) {
-  return <As className={cx('rounded-2xl border border-line bg-surface shadow-soft', className)}>{children}</As>
+  return <As className={cx('rounded-2xl border border-line bg-surface', className)}>{children}</As>
 }
 
 export function SectionTitle({ title, subtitle, action, eyebrow }: { title: string; subtitle?: ReactNode; action?: ReactNode; eyebrow?: string }) {
@@ -61,9 +61,9 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 
 export const STATUS_META: Record<ObservationStatus, { label: string; dot: string; chip: string; fill: string; stroke: string }> = {
-  active: { label: 'Active', dot: 'bg-amber-500', chip: 'bg-amber-100 text-amber-600', fill: '#efc77f', stroke: '#c48a2c' },
-  improving: { label: 'Improving', dot: 'bg-teal-500', chip: 'bg-teal-100 text-teal-700', fill: '#8fcbc3', stroke: '#2f7f78' },
-  resolved: { label: 'Resolved', dot: 'bg-sage-400', chip: 'bg-sage-100 text-sage-600', fill: '#cfdad2', stroke: '#8ea596' },
+  active: { label: 'Active', dot: 'bg-amber-500', chip: 'bg-amber-100 text-amber-600', fill: '#f0a54a', stroke: '#c9821f' },
+  improving: { label: 'Improving', dot: 'bg-teal-500', chip: 'bg-teal-100 text-teal-700', fill: '#36b5bb', stroke: '#0d7480' },
+  resolved: { label: 'Resolved', dot: 'bg-sage-400', chip: 'bg-sage-100 text-sage-600', fill: '#c3d3ca', stroke: '#8ea596' },
 }
 
 export function StatusPill({ status }: { status: ObservationStatus }) {
@@ -84,7 +84,7 @@ export function Chip({ selected, onClick, children, className }: { selected?: bo
       onClick={onClick}
       className={cx(
         'rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
-        selected ? 'border-navy-900 bg-navy-900 text-white' : 'border-line bg-surface text-navy-700 hover:border-line-strong',
+        selected ? 'border-teal-600 bg-teal-600 text-white' : 'border-line bg-surface text-navy-700 hover:border-line-strong',
         className,
       )}
     >

@@ -4,41 +4,42 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-canvas: #f7f6f2;
+  /* Clinical white: white surfaces, cool hairlines, one teal accent */
+  --color-canvas: #f4f6f9;
   --color-surface: #ffffff;
-  --color-line: #e7e4dd;
-  --color-line-strong: #d6d2c8;
+  --color-line: #e8ecf1;
+  --color-line-strong: #d5dbe3;
 
-  --color-navy-950: #0f1a33;
-  --color-navy-900: #14213d;
-  --color-navy-700: #2d3b5c;
-  --color-navy-500: #5a6683;
-  --color-navy-400: #7d879f;
-  --color-navy-300: #a6adbf;
-  --color-navy-100: #eceef3;
+  --color-navy-950: #0a1424;
+  --color-navy-900: #0f1b2d;
+  --color-navy-700: #2a374d;
+  --color-navy-500: #5b6779;
+  --color-navy-400: #7f8a9b;
+  --color-navy-300: #a9b2c0;
+  --color-navy-100: #eef1f5;
 
-  --color-teal-700: #23655f;
-  --color-teal-600: #2f7f78;
-  --color-teal-500: #3f978f;
-  --color-teal-200: #bfe0db;
-  --color-teal-100: #e2f1ee;
-  --color-teal-50: #f1f8f6;
+  --color-teal-700: #0a5c66;
+  --color-teal-600: #0d7480;
+  --color-teal-500: #1a98a3;
+  --color-teal-200: #bfe6ea;
+  --color-teal-100: #e4f4f6;
+  --color-teal-50: #f3fafb;
 
-  --color-sage-600: #6f8a7a;
-  --color-sage-400: #a6b9ad;
-  --color-sage-100: #edf2ee;
+  --color-sage-600: #5f7f6d;
+  --color-sage-400: #a2b8ab;
+  --color-sage-100: #eef3f0;
 
-  --color-amber-600: #b77d22;
-  --color-amber-500: #d49a3a;
-  --color-amber-200: #f1d9a8;
-  --color-amber-100: #fbf1de;
+  --color-amber-600: #b26b12;
+  --color-amber-500: #e39a33;
+  --color-amber-200: #f6dcb3;
+  --color-amber-100: #fdf4e6;
 
-  --color-alert-700: #9b3a2f;
-  --color-alert-600: #b4473a;
-  --color-alert-100: #f9e7e3;
+  --color-alert-700: #9b2c25;
+  --color-alert-600: #c0392f;
+  --color-alert-100: #fcebe9;
 
-  --shadow-soft: 0 1px 2px rgb(20 33 61 / 0.04), 0 4px 16px rgb(20 33 61 / 0.05);
-  --shadow-lift: 0 2px 4px rgb(20 33 61 / 0.05), 0 12px 32px rgb(20 33 61 / 0.1);
+  --shadow-soft: 0 1px 2px rgb(15 27 45 / 0.03);
+  --shadow-lift: 0 4px 12px rgb(15 27 45 / 0.06), 0 24px 48px rgb(15 27 45 / 0.1);
 }
 
 html,
@@ -48,7 +49,7 @@ body,
 }
 
 body {
-  background: var(--color-canvas);
+  background: #ffffff;
   color: var(--color-navy-900);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

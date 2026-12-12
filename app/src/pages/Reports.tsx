@@ -133,8 +133,8 @@ function ReportSheet({ regions, range }: { regions: string[]; range: number }) {
           </p>
         </div>
         <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden>
-          <rect width="28" height="28" rx="8" fill="#14213d" />
-          <path d="M5 15h4l2.5-6 4 11 2.5-5H23" fill="none" stroke="#8fcbc3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <rect width="28" height="28" rx="8" fill="#0d7480" />
+          <path d="M5 15h4l2.5-6 4 11 2.5-5H23" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </header>
 

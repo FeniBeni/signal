@@ -12,3 +12,4 @@
 | 2026-12-12 | Claude Code (Walker) | Body map made the centrepiece: large front+back hero on Overview, full-height map on Body Map page (BodyMapExplorer) |
 | 2026-12-12 | Claude Code (Walker) | After saving an observation: "Who you could talk to" card suggesting a type of professional (GP, physio, podiatrist…) from region/sensation/impact; prototype rules in app/src/lib/routing.ts, need clinical review |
 | 2026-12-12 | Claude Code (Walker) | Adaptive region-specific questions, optional functional self-checks (CDC chair stand etc.) with instructions and tracking, and an unranked "possible conditions to discuss" list with NHS links; decision 002, migration 0002, CLAUDE.md rule updated |
+| 2026-12-12 | Claude Code (Walker) | Clinical white redesign (cool white surfaces, hairlines, teal accent) and interactive 3D body (three.js, drag to rotate, click to select, view presets; lazy-loaded, 2D fallback without WebGL) |
