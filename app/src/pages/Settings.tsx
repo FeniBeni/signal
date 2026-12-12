@@ -46,6 +46,24 @@ export function Settings() {
                 <input className={inputCls} value={state.profile.city ?? 'Paris'} onChange={(e) => dispatch({ type: 'SET_CITY', city: e.target.value })} placeholder="Paris" />
               </Field>
             </div>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <Field label="Age group" hint="tailors some questions">
+                <select className={inputCls} value={state.profile.ageBand ?? ''} onChange={(e) => dispatch({ type: 'SET_PROFILE_FACTS', ageBand: e.target.value })}>
+                  <option value="" disabled>Choose</option>
+                  {['Under 30', '30–49', '50–64', '65 or over'].map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Sex" hint="for period or pregnancy questions">
+                <select className={inputCls} value={state.profile.sex ?? ''} onChange={(e) => dispatch({ type: 'SET_PROFILE_FACTS', sex: e.target.value as 'female' | 'male' | 'other' })}>
+                  <option value="" disabled>Choose</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Prefer not to say</option>
+                </select>
+              </Field>
+            </div>
           </div>
         </Card>
 

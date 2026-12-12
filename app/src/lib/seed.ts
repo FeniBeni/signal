@@ -92,7 +92,7 @@ export function buildDemoState(today = new Date()): AppState {
 
   return {
     version: 1,
-    profile: { displayName: 'Alex' },
+    profile: { displayName: 'Alex', ageBand: '30–49' },
     isDemo: true,
     clockOffsetDays: 0,
     observations: [neck, lb1, head, lb2, knee, lb3, wrist, lb4],

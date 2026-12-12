@@ -7,7 +7,30 @@
 // Hackathon prototype: question wording and flags need clinical review.
 
 export type Answers = Record<string, string | string[]>
-type Ctx = { sensation: string; answers: Answers; regionId: string }
+
+/** What SIGNAL already knows about the person, used to personalise questions. */
+export interface Person {
+  sex?: 'female' | 'male' | 'other'
+  ageBand?: string
+  side?: string
+  /** Earlier entries for the same body area, newest first. */
+  prior: { daysAgo: number; when: string; sensation: string; intensity: number; status: string }[]
+  /** Past injuries or conditions the person added for this area. */
+  history: { label: string; side?: string; since?: string }[]
+  wearable: { sleepHours?: number; stepsDropPct?: number; strain?: boolean }
+}
+
+/** Answers from the later check-in steps (strength, pattern, impact, trend). */
+export interface Later {
+  intensity: number
+  frequency: string
+  impact: string
+  trend: string
+  previous: string
+  onsetDays: number
+}
+
+export type Ctx = { sensation: string; answers: Answers; regionId: string; person?: Person; later?: Later }
 
 export interface AnswerFlag {
   match: string | RegExp
@@ -17,15 +40,23 @@ export interface AnswerFlag {
 
 export interface Question {
   id: string
-  label: string
+  /** Plain text, or built from what we know (earlier entries, past injuries, wearables…). */
+  label: string | ((ctx: Ctx) => string)
+  /** Static label for reports when `label` is personalised. */
+  short?: string
+  /** 'after' = asked at the end, once strength, impact and trend are known. */
+  stage?: 'after'
   multi?: boolean
   options: string[]
   /** Show only when this returns true. */
   when?: (ctx: Ctx) => boolean
   /** Short "why we ask" line, shown under the question when it was opened by an earlier answer. */
-  why?: string
+  why?: string | ((ctx: Ctx) => string)
   flags?: AnswerFlag[]
 }
+
+export const labelOf = (q: Question, ctx: Ctx) => (typeof q.label === 'function' ? q.label(ctx) : q.label)
+export const whyOf = (q: Question, ctx: Ctx) => (typeof q.why === 'function' ? q.why(ctx) : q.why)
 
 /* ----------------------------------------------------------------- helpers */
 
@@ -159,6 +190,299 @@ const LIFE: Question[] = [
   },
 ]
 
+/* ----------------------------------------- personal: earlier entries, past injuries */
+
+const regionWord = (id: string) =>
+  ({ 'lower-back': 'lower back', 'upper-back': 'upper back', 'wrists-hands': 'wrist or hand', shoulders: 'shoulder', elbows: 'elbow', hips: 'hip', thighs: 'thigh', knees: 'knee', calves: 'calf', ankles: 'ankle', feet: 'foot', arms: 'arm' })[id] ?? id
+const lastPrior = (c: Ctx) => c.person?.prior[0]
+const priorRecent = (c: Ctx) => !!lastPrior(c) && lastPrior(c)!.daysAgo <= 120
+
+const HISTORY: Question[] = [
+  {
+    id: 'same_as_before',
+    short: 'Same as the earlier entry?',
+    label: (c) => {
+      const p = lastPrior(c)!
+      return `You recorded ${p.sensation.toLowerCase()} in your ${regionWord(c.regionId)} ${p.when} (${p.intensity}/10, ${p.status}). Is this…`
+    },
+    why: 'From your earlier entries.',
+    options: ['The same problem, still going', 'The same problem, back again', 'Something different'],
+    when: (c) => priorRecent(c),
+  },
+  {
+    id: 'same_feel',
+    short: 'Compared with last time',
+    label: 'Compared with last time, it feels…',
+    why: 'You said it is the same problem.',
+    options: ['Milder', 'About the same', 'Worse', 'Different in character'],
+    when: ({ answers }) => has(answers, 'same_as_before', /^The same problem/),
+  },
+  {
+    id: 'recur_count',
+    label: 'How many times has it come back in the past year?',
+    why: 'You said it has come back.',
+    options: ['This is the 2nd time', '3 or 4 times', '5 times or more'],
+    when: ({ answers }) => has(answers, 'same_as_before', 'The same problem, back again'),
+  },
+  {
+    id: 'recur_trigger',
+    label: 'Did something set it off this time?',
+    why: 'Spotting triggers is the key to preventing the next episode.',
+    multi: true,
+    options: ['The same thing as before', 'Long sitting', 'Lifting or carrying', 'Sport or exercise', 'Stress', 'Poor sleep', 'Nothing obvious'],
+    when: ({ answers }) => has(answers, 'same_as_before', 'The same problem, back again'),
+  },
+  {
+    id: 'last_helped',
+    label: 'Last time, what helped it settle?',
+    why: 'What worked before often works again.',
+    multi: true,
+    options: ['It settled by itself', 'Exercises or stretches', 'Physiotherapy', 'Rest', 'Heat or ice', 'Pain relief from a pharmacy', 'Nothing really helped'],
+    when: ({ answers }) => has(answers, 'same_as_before', 'The same problem, back again'),
+  },
+  {
+    id: 'old_injury',
+    short: 'Linked to an earlier injury?',
+    label: (c) => {
+      const h = c.person!.history[0]
+      return `You noted ${/^[aeiou]/i.test(h.label) ? 'an' : 'a'} ${h.label.toLowerCase()}${h.side ? ` (${h.side} side)` : ''}${h.since ? ` in ${h.since.slice(0, 4)}` : ''}. Is this in the same place?`
+    },
+    why: 'From the conditions you added.',
+    options: ['Yes, same place', 'Close to it', 'No, unrelated'],
+    when: (c) => (c.person?.history.length ?? 0) > 0,
+  },
+  {
+    id: 'old_rehab',
+    label: 'Did you finish rehab or exercises for that injury back then?',
+    why: 'Unfinished rehab is one of the most common reasons an old injury flares up.',
+    options: ['Yes, fully', 'Partly', 'No rehab'],
+    when: ({ answers }) => has(answers, 'old_injury', /same place|Close/),
+  },
+  {
+    id: 'old_since',
+    label: 'Since that injury, has it felt weaker, stiffer or less stable?',
+    options: ['Yes, often', 'Sometimes', 'No, it felt normal'],
+    when: ({ answers }) => has(answers, 'old_injury', /same place|Close/),
+  },
+]
+
+/* --------------------------------------------------- personal: about you, wearables */
+
+const ABOUT: Question[] = [
+  {
+    id: 'about_age',
+    label: 'Which age group are you in?',
+    why: 'Some causes are more common at different ages. Asked once, saved to your profile.',
+    options: ['Under 30', '30–49', '50–64', '65 or over'],
+    when: ({ person }) => !!person && !person.ageBand,
+  },
+  {
+    id: 'about_sex',
+    label: 'Which best describes you?',
+    why: 'A few questions differ, for example about periods or pregnancy. Asked once, saved to your profile.',
+    options: ['Female', 'Male', 'Prefer not to say'],
+    when: ({ person }) => !!person && !person.sex,
+  },
+]
+
+const isFemale = (c: Ctx) => c.person?.sex === 'female' || has(c.answers, 'about_sex', 'Female')
+const isMale = (c: Ctx) => c.person?.sex === 'male' || has(c.answers, 'about_sex', 'Male')
+const older = (c: Ctx) => /50|65/.test(c.person?.ageBand ?? '') || has(c.answers, 'about_age', /50|65/)
+
+const WEARABLE: Question[] = [
+  {
+    id: 'w_sleep',
+    short: 'Behind the shorter sleep',
+    label: (c) => `Your watch shows shorter sleep this month (about ${c.person!.wearable.sleepHours!.toFixed(1)} h a night). What is behind it?`,
+    why: 'From your wearable data.',
+    multi: true,
+    options: ['Work or study', 'Stress or worry', 'This pain wakes me', 'Children or family', 'Late screens', 'Not sure'],
+    when: ({ person }) => (person?.wearable.sleepHours ?? 9) < 6.8,
+  },
+  {
+    id: 'w_steps',
+    short: 'Behind the drop in steps',
+    label: (c) => `You are walking about ${c.person!.wearable.stepsDropPct}% less than a few months ago. Is that because of this?`,
+    why: 'From your wearable data.',
+    options: ['Yes, mostly', 'Partly', 'No, other reasons'],
+    when: ({ person, regionId }) => (person?.wearable.stepsDropPct ?? 0) >= 20 && MSK.has(regionId),
+  },
+  {
+    id: 'w_unwell',
+    short: 'Feeling unwell?',
+    label: 'Your watch shows signs your body may be fighting something (higher resting heart rate, faster breathing). How do you feel?',
+    why: 'From your wearable data.',
+    multi: true,
+    options: ['Cold or sore throat', 'Feverish or shivery', 'Unusually tired', 'Aching all over', 'I feel fine'],
+    when: ({ person }) => !!person?.wearable.strain,
+  },
+]
+
+/* -------------------------------------------- personal: sex- and age-specific */
+
+const SPECIFIC: Question[] = [
+  {
+    id: 'cycle_link',
+    label: 'Does it change with your menstrual cycle?',
+    why: 'Some back, hip, tummy and head symptoms follow the cycle.',
+    options: ['Worse before or during periods', 'No link I can tell', 'Not applicable'],
+    when: (c) => isFemale(c) && ['lower-back', 'abdomen', 'head', 'hips'].includes(c.regionId),
+  },
+  {
+    id: 'pregnant',
+    label: 'Could you be pregnant?',
+    why: 'It changes which causes are possible and what advice is safe.',
+    options: ['Yes', 'No', 'Not sure'],
+    when: (c) => isFemale(c) && ['abdomen', 'lower-back', 'head', 'hips'].includes(c.regionId),
+    flags: [],
+  },
+  {
+    id: 'preg_bleed',
+    label: 'Any vaginal bleeding or one-sided tummy pain?',
+    why: 'You said you could be pregnant.',
+    options: ['Yes', 'No'],
+    when: (c) => isFemale(c) && has(c.answers, 'pregnant', /Yes|Not sure/) && ['abdomen', 'lower-back'].includes(c.regionId),
+    flags: [{ match: 'Yes', level: 'urgent', message: `Tummy pain or bleeding when you could be pregnant needs same-day assessment to rule out an ectopic pregnancy. ${URGENT_CARE}` }],
+  },
+  {
+    id: 'groin_lump',
+    label: 'Is there a lump in the groin that gets bigger when you cough or stand?',
+    why: 'You pointed to the lower tummy or one side.',
+    options: ['Yes', 'No', 'Not sure'],
+    when: (c) => ['abdomen', 'hips'].includes(c.regionId) && (has(c.answers, 'where', /Lower|One side|Groin/)),
+    flags: [],
+  },
+  {
+    id: 'testicle',
+    label: 'Any pain or swelling in a testicle?',
+    options: ['Yes, sudden', 'Yes, gradual', 'No'],
+    when: (c) => isMale(c) && c.regionId === 'abdomen' && has(c.answers, 'where', /Lower|One side/),
+    flags: [{ match: 'Yes, sudden', level: 'urgent', message: `Sudden testicle pain needs emergency assessment (it can be a twisted testicle). ${URGENT_CARE}` }],
+  },
+  {
+    id: 'bones',
+    label: 'Have you been told you have thinning bones (osteoporosis), or used steroid tablets for a long time?',
+    why: 'Over 50, this makes a small fracture after a minor strain more likely.',
+    options: ['Yes', 'No', 'Not sure'],
+    when: (c) => older(c) && ['lower-back', 'upper-back', 'hips', 'wrists-hands'].includes(c.regionId),
+    flags: [{ match: 'Yes', level: 'soon', message: `With thinning bones, new back, hip or wrist pain should be checked for a fracture. ${SEE_SOON}` }],
+  },
+  {
+    id: 'gca',
+    label: 'Is your scalp tender (for example brushing your hair), or does your jaw ache when chewing?',
+    why: 'Over 50, a new headache with these signs needs to be checked quickly.',
+    options: ['Yes', 'No'],
+    when: (c) => older(c) && c.regionId === 'head',
+    flags: [{ match: 'Yes', level: 'urgent', message: `A new headache over 50 with scalp tenderness or jaw pain when chewing should be seen the same day (to check for giant cell arteritis, which can affect sight). ${URGENT_CARE}` }],
+  },
+]
+
+/* -------------------- personal: asked at the end, once strength, impact and trend are known */
+
+const AFTER: Question[] = [
+  {
+    id: 'cope',
+    stage: 'after',
+    label: (c) => `You rated it ${c.later!.intensity}/10. At its worst, can you find any position that eases it?`,
+    short: 'Any position that eases it?',
+    options: ['Yes', 'Only by lying still', 'Nothing helps at all'],
+    when: ({ later }) => (later?.intensity ?? 0) >= 7,
+    flags: [{ match: 'Nothing helps at all', level: 'soon', message: `Severe pain that nothing eases should be assessed by a doctor. ${SEE_SOON}` }],
+  },
+  {
+    id: 'stopped',
+    stage: 'after',
+    label: 'What has it stopped you doing?',
+    why: (c) => `You said it has a ${c.later!.impact} effect on daily life.`,
+    multi: true,
+    options: ['Working', 'Sleeping', 'Exercise or sport', 'Driving', 'Caring for others', 'Housework', 'Seeing friends'],
+    when: ({ later }) => later?.impact === 'moderate' || later?.impact === 'severe',
+  },
+  {
+    id: 'work_days',
+    stage: 'after',
+    label: 'How many days off work or study so far?',
+    why: 'You said it has stopped you working.',
+    options: ['None', '1–2 days', '3–7 days', 'More than a week'],
+    when: ({ answers }) => has(answers, 'stopped', 'Working'),
+  },
+  {
+    id: 'work_adapt',
+    stage: 'after',
+    label: 'Could your work be adapted for a while?',
+    why: 'Staying at work with changes often helps recovery more than time off.',
+    options: ['Yes, I can adjust it', 'Maybe, I would need to ask', 'No'],
+    when: ({ answers }) => has(answers, 'stopped', 'Working') || has(answers, 'day', /Physical|feet|Driving/),
+  },
+  {
+    id: 'worse_why',
+    stage: 'after',
+    label: 'What do you think made it worse?',
+    why: 'You said it is getting worse.',
+    multi: true,
+    options: ['More activity', 'Less activity', 'Work', 'Stress', 'A new movement or knock', 'Poor sleep', 'Nothing obvious'],
+    when: ({ later }) => later?.trend === 'worsening',
+  },
+  {
+    id: 'worse_speed',
+    stage: 'after',
+    label: 'How quickly is it getting worse?',
+    why: 'You said it is getting worse.',
+    options: ['Over hours', 'Over days', 'Over weeks'],
+    when: ({ later }) => later?.trend === 'worsening',
+    flags: [{ match: 'Over hours', level: 'soon', message: `Symptoms that get worse over hours should be assessed promptly, today if possible. ${SEE_SOON}` }],
+  },
+  {
+    id: 'better_what',
+    stage: 'after',
+    label: 'What do you think is helping?',
+    why: 'You said it is improving. Worth noting so you can repeat it.',
+    multi: true,
+    options: ['Time', 'Keeping active', 'Exercises', 'Rest', 'Heat or ice', 'Changes at work', 'Treatment from a professional'],
+    when: ({ later }) => later?.trend === 'improving',
+  },
+  {
+    id: 'prev_often',
+    stage: 'after',
+    label: 'How often has this happened before?',
+    why: 'You said you have had this before.',
+    options: ['Once or twice', 'About once a year', 'Several times a year'],
+    when: ({ later, person }) => later?.previous === 'yes' && !(person?.prior.length),
+  },
+  {
+    id: 'prev_told',
+    stage: 'after',
+    label: 'Did a professional ever tell you what it was?',
+    why: 'You said you have had this before.',
+    options: ['Yes, and this feels the same', 'Yes, but this feels different', 'No'],
+    when: ({ later }) => later?.previous === 'yes',
+  },
+  {
+    id: 'long_mood',
+    stage: 'after',
+    label: (c) => `It has been going on for about ${Math.round(c.later!.onsetDays / 7)} weeks. How is it affecting you?`,
+    short: 'How long-lasting symptoms affect you',
+    multi: true,
+    options: ['Not much', 'I worry about it', 'It gets me down', 'I avoid moving in case it gets worse', 'It affects my relationships or work'],
+    when: ({ later }) => (later?.onsetDays ?? 0) >= 42,
+  },
+  {
+    id: 'worry',
+    stage: 'after',
+    label: 'What worries you most about it?',
+    why: 'Saying it out loud helps a professional address what matters to you.',
+    multi: true,
+    options: ['That it will not go away', 'That something serious is wrong', 'Missing work or sport', 'Making it worse by moving', 'Not being able to care for others', 'Not much'],
+  },
+  {
+    id: 'hope',
+    stage: 'after',
+    label: 'If you see a professional, what would you most like from them?',
+    multi: true,
+    options: ['An explanation of what it is', 'Reassurance', 'Exercises to do', 'Advice on pain relief', 'A scan or referral', 'Advice about work or sport'],
+  },
+]
+
 /* ---------------------------------------------------------------- regions */
 
 const WORSE_GENERIC: Question = {
@@ -235,7 +559,13 @@ export const REGION_QUESTIONS: Record<string, Question[]> = {
     { id: 'night', label: 'Does it wake you at night?', options: ['Yes', 'Sometimes', 'No'] },
     { id: 'clicking', label: 'Does it click, catch or feel like it slips?', options: ['Clicks', 'Catches', 'Feels like it slips out', 'None of these'] },
   ],
-  arms: [WORSE_GENERIC, { id: 'where_arm', label: 'Where in the arm?', options: ['Upper arm', 'Forearm', 'Along the whole arm'] }],
+  arms: [
+    { id: 'where_arm', label: 'Where in the arm?', options: ['Upper arm', 'Forearm', 'Along the whole arm'] },
+    { id: 'arm_neck', label: 'Does moving your neck change it?', why: 'Pain along the whole arm can come from the neck.', options: ['Yes', 'No', 'Not sure'], when: ({ answers }) => has(answers, 'where_arm', 'Along the whole arm') },
+    { id: 'biceps', label: 'Did you feel a sudden pop at the front of the upper arm, or is there a new bulge?', why: 'You pointed to the upper arm.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where_arm', 'Upper arm'), flags: [{ match: 'Yes', level: 'soon', message: `A pop with a new bulge in the upper arm can be a torn biceps tendon, which is best assessed within days. ${SEE_SOON}` }] },
+    { id: 'arm_exertion', label: 'Does it come on with exertion and spread from the chest or jaw?', options: ['Yes', 'No'], flags: [{ match: 'Yes', level: 'urgent', message: `Arm pain with exertion or spreading from the chest or jaw can come from the heart. ${URGENT_CARE}` }] },
+    WORSE_GENERIC,
+  ],
   elbows: [
     { id: 'where', label: 'Which part of the elbow?', options: ['Outer side', 'Inner side', 'Back', 'Hard to say'] },
     { id: 'grip', label: 'Does gripping a cup or shaking hands hurt?', why: 'You pointed to the side of the elbow.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', /Outer|Inner/) },
@@ -304,7 +634,12 @@ export const REGION_QUESTIONS: Record<string, Question[]> = {
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Walking', 'Stairs', 'Sitting long', 'Getting up from a chair', 'Lying on that side', 'Crossing the legs', 'No clear pattern'] },
     { id: 'hip_stiff', label: 'Is it stiff in the morning or after sitting?', options: ['Under 30 minutes', '30 minutes or more', 'No'] },
   ],
-  thighs: [WORSE_GENERIC, { id: 'where_thigh', label: 'Where in the thigh?', options: ['Front', 'Back (hamstring)', 'Inner (groin muscle)', 'Outer side'] }],
+  thighs: [
+    { id: 'where_thigh', label: 'Where in the thigh?', options: ['Front', 'Back (hamstring)', 'Inner (groin muscle)', 'Outer side'] },
+    { id: 'thigh_bruise', label: 'Is there bruising, or a dent in the muscle?', why: 'You said it started suddenly or with an injury.', options: ['Bruising', 'A dent', 'Both', 'Neither'], when: ({ answers }) => has(answers, 'started', /Suddenly|twist|knock/) },
+    { id: 'thigh_outer_burn', label: 'Is it a burning or numb patch on the outer thigh, worse with tight belts or standing?', why: 'You pointed to the outer thigh.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where_thigh', 'Outer side') },
+    WORSE_GENERIC,
+  ],
   knees: [
     { id: 'where_knee', label: 'Where in the knee?', options: ['Front / around the kneecap', 'Just below the kneecap', 'Inner side', 'Outer side', 'Back of the knee', 'All over'] },
     { id: 'mechanical', label: 'Have you noticed any of these?', multi: true, options: ['Swelling', 'Locking or catching', 'Giving way', 'Clicking', 'None of these'] },
@@ -343,27 +678,32 @@ export const REGION_QUESTIONS: Record<string, Question[]> = {
   ],
 }
 
-/** Ids of the "your daily life" questions, shown in their own section. */
-export const LIFE_IDS = new Set(LIFE.map((q) => q.id))
+/** Ids of the "about you and your day" questions, shown in their own section. */
+export const LIFE_IDS = new Set([...ABOUT, ...WEARABLE, ...LIFE].map((q) => q.id))
 
 /* ------------------------------------------------------------ assembling */
 
 function allFor(regionId: string): Question[] {
   const region = REGION_QUESTIONS[regionId] ?? [WORSE_GENERIC]
-  const list = MSK.has(regionId) ? [...START, ...region, ...NERVE, ...LIFE] : [...region, ...(regionId === 'head' ? LIFE.filter((q) => ['day', 'sleep', 'tried', 'tried_effect'].includes(q.id)) : [])]
+  const life = MSK.has(regionId) ? LIFE : regionId === 'head' ? LIFE.filter((q) => ['day', 'sleep', 'tried', 'tried_effect'].includes(q.id)) : LIFE.filter((q) => ['tried', 'tried_effect'].includes(q.id))
+  const list = [...HISTORY, ...(MSK.has(regionId) ? START : []), ...region, ...(MSK.has(regionId) ? NERVE : []), ...SPECIFIC, ...ABOUT, ...WEARABLE, ...life, ...AFTER]
   const seen = new Set<string>()
   return list.filter((q) => (seen.has(q.id) ? false : (seen.add(q.id), true)))
 }
 
-export const questionsFor = (regionId: string, sensation: string, answers: Answers) =>
-  allFor(regionId).filter((q) => !q.when || q.when({ sensation, answers, regionId }))
+/**
+ * Questions to show now. `stage` 'details' = asked right after choosing the sensation;
+ * 'after' = asked at the end, using strength, impact and trend (`later`).
+ */
+export const questionsFor = (regionId: string, sensation: string, answers: Answers, person?: Person, stage: 'details' | 'after' = 'details', later?: Later) =>
+  allFor(regionId).filter((q) => (stage === 'after' ? q.stage === 'after' : q.stage !== 'after') && (!q.when || q.when({ sensation, answers, regionId, person, later })))
 
-/** Safety flags raised by the current answers (only for questions that are visible). */
-export function answerFlags(regionId: string, sensation: string, answers: Answers) {
+/** Safety flags raised by answers (pass only the answers of questions that were shown). */
+export function answerFlags(regionId: string, _sensation: string, answers: Answers) {
   const out: { level: 'urgent' | 'soon'; message: string; question: string }[] = []
-  for (const q of questionsFor(regionId, sensation, answers)) {
+  for (const q of allFor(regionId)) {
     for (const f of q.flags ?? []) {
-      if (has(answers, q.id, f.match) && !out.some((o) => o.message === f.message)) out.push({ level: f.level, message: f.message, question: q.label })
+      if (has(answers, q.id, f.match) && !out.some((o) => o.message === f.message)) out.push({ level: f.level, message: f.message, question: q.short ?? (typeof q.label === 'string' ? q.label : q.id) })
     }
   }
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'urgent' ? -1 : 1))
@@ -372,4 +712,7 @@ export function answerFlags(regionId: string, sensation: string, answers: Answer
 export const formatAnswer = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(', ') : v ?? '')
 
 /** Short labels for reports and details. */
-export const questionLabel = (regionId: string, id: string) => allFor(regionId).find((q) => q.id === id)?.label ?? id
+export const questionLabel = (regionId: string, id: string) => {
+  const q = allFor(regionId).find((x) => x.id === id)
+  return q ? q.short ?? (typeof q.label === 'string' ? q.label : id) : id
+}

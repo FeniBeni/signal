@@ -306,4 +306,14 @@ export const CONDITION_INFO: Record<string, ConditionInfo> = {
     selfCare: ['Smaller, lower-fat meals may reduce attacks', 'Note when attacks happen and what you ate'],
     seeSomeone: 'See a GP. Urgently if you have a fever, yellow skin or eyes, or pain that doesn’t ease.',
   },
+  'inguinal-hernia': {
+    symptoms: ['A lump in the groin that gets bigger when you cough, strain or stand', 'An ache or dragging feeling, worse at the end of the day', 'The lump may go back in when lying down'],
+    selfCare: ['Avoid heavy lifting and straining until it has been checked', 'Treat constipation so you are not straining'],
+    seeSomeone: 'See a GP. Urgently if the lump becomes painful, hard or will not go back in, or you are being sick.',
+  },
+  meralgia: {
+    symptoms: ['Burning, tingling or numbness on the outer thigh', 'Worse standing or walking, eased by sitting', 'No weakness in the leg'],
+    selfCare: ['Loose clothing and belts around the hips', 'Avoid standing for long periods while it settles'],
+    seeSomeone: 'If it does not settle in a few weeks, spreads, or you notice weakness.',
+  },
 }

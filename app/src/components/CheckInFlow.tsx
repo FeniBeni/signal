@@ -6,7 +6,9 @@ import { recoveryPlan } from '../lib/recovery'
 import { EMERGENCY_NUMBERS, redFlagsFor } from '../lib/safety'
 import { uid, useStore } from '../lib/store'
 import type { Frequency, FunctionalImpact, HealthObservation, Side, Trend, YesNoUnsure } from '../lib/types'
-import { answerFlags, formatAnswer, LIFE_IDS, questionsFor, type Answers } from '../lib/questions'
+import { answerFlags, formatAnswer, labelOf, LIFE_IDS, questionsFor, whyOf, type Answers, type Ctx, type Later, type Person, type Question } from '../lib/questions'
+import { useWearables } from '../lib/useWearables'
+import type { UserCondition } from '../lib/types'
 import { formatResult, selfTestsFor } from '../lib/selftests'
 import { CoursePlan } from './CoursePlan'
 import { PossibleConditionsCard } from './PossibleConditions'
@@ -29,7 +31,13 @@ const IMPACT: Array<{ id: FunctionalImpact; label: string; hint: string }> = [
   { id: 'severe', label: 'A lot', hint: 'It stops me doing everyday things' },
 ]
 
-type Step = 'safety' | 'what' | 'details' | 'when' | 'intensity' | 'impact' | 'context' | 'selftest' | 'review'
+type Step = 'safety' | 'what' | 'details' | 'when' | 'intensity' | 'impact' | 'context' | 'personal' | 'selftest' | 'review'
+
+/** Which body area a condition the person added refers to. */
+const conditionRegion = (c: UserCondition) => {
+  const t = `${c.riskId} ${c.label}`.toLowerCase()
+  return /ankle/.test(t) ? 'ankles' : /wrist|carpal|hand/.test(t) ? 'wrists-hands' : /knee|acl|menisc/.test(t) ? 'knees' : /low.?back|lumbar|sciatica/.test(t) ? 'lower-back' : /neck/.test(t) ? 'neck' : /shoulder/.test(t) ? 'shoulders' : /elbow/.test(t) ? 'elbows' : /hamstring|thigh/.test(t) ? 'thighs' : /plantar|heel|foot/.test(t) ? 'feet' : /hip/.test(t) ? 'hips' : /calf|achilles/.test(t) ? 'calves' : ''
+}
 
 interface Props {
   regionId: string
@@ -60,14 +68,42 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   const [saved, setSaved] = useState<HealthObservation | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
   const [results, setResults] = useState<Record<string, string | number>>({})
+  const wear = useWearables()
 
   // Adaptive path: skip questions whose answers we already know.
   const startedToday = onset === 'today' || (onset === 'custom' && customDate === isoDate(now))
-  const visibleQuestions = questionsFor(regionId, sensation, answers)
-  const detailFlags = answerFlags(regionId, sensation, answers)
+  // Everything SIGNAL already knows, used to personalise the questions.
+  const person: Person = useMemo(() => {
+    const last = (pts: { date: string; value: number }[], days: number) => pts.filter((p) => (now.getTime() - new Date(p.date).getTime()) / 86_400_000 <= days)
+    const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1)
+    const sleep = last(wear.series.sleep, 28).map((p) => p.value)
+    const stepsNow = avg(last(wear.series.steps, 30).map((p) => p.value))
+    const stepsThen = avg(wear.series.steps.slice(0, 30).map((p) => p.value))
+    return {
+      sex: state.profile.sex,
+      ageBand: state.profile.ageBand,
+      side,
+      prior: prior.map((o) => ({ daysAgo: daysBetween(o.createdAt, now), when: relativeDays(o.createdAt, now), sensation: o.sensation, intensity: o.intensity, status: o.status })),
+      history: (state.conditions ?? []).filter((c) => conditionRegion(c) === regionId && (!region.bilateral || side === 'both' || !c.side || c.side === 'both' || c.side === side)).map((c) => ({ label: c.label, side: c.side, since: c.since })),
+      wearable: {
+        sleepHours: sleep.length ? avg(sleep) : undefined,
+        stepsDropPct: stepsThen ? Math.max(0, Math.round((1 - stepsNow / stepsThen) * 100)) : undefined,
+        strain: wear.alerts.some((a) => a.id.startsWith('strain')),
+      },
+    }
+  }, [state.profile.sex, state.profile.ageBand, state.conditions, prior, side, regionId, region.bilateral, now, wear])
+  const visibleQuestions = questionsFor(regionId, sensation, answers, person)
+  const onsetDate = onset === 'custom' ? customDate : isoDate(addDays(now, -(ONSET.find((o) => o.id === onset)?.days ?? 0)))
+  const later: Later = { intensity, frequency: frequency || 'occasional', impact: impact || 'none', trend: trend || 'unchanged', previous: previous || 'unsure', onsetDays: onsetDate ? Math.max(0, daysBetween(onsetDate, now)) : 0 }
+  const ctx: Ctx = { sensation, answers, regionId, person, later }
+  const afterQuestions = impact ? questionsFor(regionId, sensation, answers, person, 'after', later) : []
+  const shownAnswers: Answers = Object.fromEntries(
+    [...visibleQuestions, ...afterQuestions].map((q) => [q.id, answers[q.id]]).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : !!v)),
+  )
+  const detailFlags = answerFlags(regionId, sensation, shownAnswers)
   const selfCheck = selfTestsFor({ regionId, sensation, intensity, impact, trend, answers })
   const showSelfTest = selfCheck.tests.length > 0 || (!!selfCheck.skipReason && !['chest', 'abdomen', 'head'].includes(regionId))
-  const steps: Step[] = ['safety', 'what', 'details', 'when', 'intensity', 'impact', 'context', ...(showSelfTest ? (['selftest'] as Step[]) : []), 'review']
+  const steps: Step[] = ['safety', 'what', 'details', 'when', 'intensity', 'impact', 'context', ...(afterQuestions.length ? (['personal'] as Step[]) : []), ...(showSelfTest ? (['selftest'] as Step[]) : []), 'review']
   const [step, setStep] = useState<Step>('safety')
   const idx = steps.indexOf(step)
   const go = (dir: 1 | -1) => setStep(steps[Math.min(steps.length - 1, Math.max(0, (idx < 0 ? steps.length - 1 : idx) + dir))])
@@ -75,12 +111,11 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
     setAnswers((a) => {
       if (!multi) return { ...a, [id]: a[id] === v ? '' : v }
       const cur = Array.isArray(a[id]) ? (a[id] as string[]) : []
-      const exclusive = /^(No clear pattern|None of these|Nothing so far|Nothing I can tell|No weakness|Nothing yet|No)$/
+      const exclusive = /^(No clear pattern|None of these|Nothing so far|Nothing I can tell|No weakness|Nothing yet|No|Not much|I feel fine|Not sure)$/
       const next = cur.includes(v) ? cur.filter((x) => x !== v) : exclusive.test(v) ? [v] : [...cur.filter((x) => !exclusive.test(x)), v]
       return { ...a, [id]: next }
     })
 
-  const onsetDate = onset === 'custom' ? customDate : isoDate(addDays(now, -(ONSET.find((o) => o.id === onset)?.days ?? 0)))
   const highIntensityHint = intensity >= 8 && (frequency === 'constant' || trend === 'worsening' || impact === 'severe')
 
   const canNext: Record<Step, boolean> = {
@@ -92,6 +127,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
     intensity: !!frequency,
     impact: !!impact && (startedToday || !!trend),
     context: discussed !== null,
+    personal: true,
     review: true,
   }
 
@@ -115,9 +151,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
       createdAt: nowIso,
       updatedAt: nowIso,
       notes: [],
-      details: Object.fromEntries(
-        visibleQuestions.map((q) => [q.id, answers[q.id]]).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : !!v)),
-      ),
+      details: shownAnswers,
       selfTests: selfCheck.tests.filter((t) => results[t.id] !== undefined).map((t) => ({ testId: t.id, value: results[t.id], at: nowIso })),
     }
   }
@@ -125,6 +159,9 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
 
   const save = () => {
     const observation = buildObservation()
+    const age = shownAnswers.about_age as string | undefined
+    const sx = shownAnswers.about_sex as string | undefined
+    if (age || sx) dispatch({ type: 'SET_PROFILE_FACTS', ageBand: age, sex: sx === 'Female' ? 'female' : sx === 'Male' ? 'male' : sx ? 'other' : undefined })
     const plan = recoveryPlan(observation, prior.length, now)
     dispatch({ type: 'ADD_OBSERVATION', observation, checkpoints: plan.checkpoints.map((c) => ({ kind: c.kind, date: c.date.toISOString(), prompt: c.prompt })) })
     const first = plan.checkpoints[0]
@@ -236,30 +273,17 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
         )}
 
         {step === 'details' && (
-          <Q title={`About your ${region.name.toLowerCase()}`} sub="Each answer can open more specific questions, so the picture fits you. Skip any you're not sure about.">
-            <div className="space-y-5">
-              {visibleQuestions.map((q, i) => (
-                <div key={q.id} className={cx('animate-fade-up', q.why && 'border-l-2 border-teal-200 pl-3')}>
-                  {LIFE_IDS.has(q.id) && !LIFE_IDS.has(visibleQuestions[i - 1]?.id ?? '') && (
-                    <p className="-mt-1 mb-4 border-t border-line pt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-navy-400">About your day-to-day</p>
-                  )}
-                  <p className="mb-2 text-[13px] font-medium text-navy-700">
-                    {q.label}
-                    {q.multi && <span className="ml-1 font-normal text-navy-400">(pick any)</span>}
-                  </p>
-                  {q.why && <p className="-mt-1 mb-2 text-[11.5px] text-navy-400">{q.why}</p>}
-                  <div className="flex flex-wrap gap-2">
-                    {q.options.map((o) => (
-                      <Chip key={o} selected={q.multi ? Array.isArray(answers[q.id]) && (answers[q.id] as string[]).includes(o) : answers[q.id] === o} onClick={() => setAnswer(q.id, o, q.multi)}>
-                        {o}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+          <Q title={`About your ${region.name.toLowerCase()}`} sub="Each answer can open more specific questions, and we use what you have recorded before, so the picture fits you. Skip any you're not sure about.">
+            <QuestionList questions={visibleQuestions} ctx={ctx} answers={answers} onAnswer={setAnswer} />
             <FlagNotes flags={detailFlags} />
-            <p className="mt-4 text-[12px] text-navy-400">{Object.values(answers).filter((v) => (Array.isArray(v) ? v.length : v)).length} answered · questions adapt as you go</p>
+            <p className="mt-4 text-[12px] text-navy-400">{Object.keys(shownAnswers).length} answered · questions adapt as you go</p>
+          </Q>
+        )}
+
+        {step === 'personal' && (
+          <Q title="A few more, just for you" sub="Based on how strong it is, how it's affecting you and how it's changing. These help a professional understand what matters to you.">
+            <QuestionList questions={afterQuestions} ctx={ctx} answers={answers} onAnswer={setAnswer} />
+            <FlagNotes flags={detailFlags} />
           </Q>
         )}
 
@@ -421,10 +445,10 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
               <Row k="Daily impact" v={IMPACT.find((i) => i.id === impact)?.label ?? '—'} />
               {!startedToday && <Row k="Trend" v={trend || '—'} />}
               {routine.length > 0 && <Row k="Routine changes" v={routine.join(', ')} />}
-              {visibleQuestions
+              {[...visibleQuestions, ...afterQuestions]
                 .filter((q) => (Array.isArray(answers[q.id]) ? (answers[q.id] as string[]).length > 0 : !!answers[q.id]))
                 .map((q) => (
-                  <Row key={q.id} k={q.label.replace(/\?$/, '')} v={formatAnswer(answers[q.id])} />
+                  <Row key={q.id} k={(q.short ?? labelOf(q, ctx)).replace(/\?$/, '')} v={formatAnswer(answers[q.id])} />
                 ))}
               {selfCheck.tests
                 .filter((t) => results[t.id] !== undefined)
@@ -549,6 +573,36 @@ function FlagNotes({ flags }: { flags: { level: 'urgent' | 'soon'; message: stri
           {f.message}
         </div>
       ))}
+    </div>
+  )
+}
+
+function QuestionList({ questions, ctx, answers, onAnswer }: { questions: Question[]; ctx: Ctx; answers: Answers; onAnswer: (id: string, v: string, multi?: boolean) => void }) {
+  return (
+    <div className="space-y-5">
+      {questions.map((q, i) => {
+        const why = whyOf(q, ctx)
+        const personal = typeof q.label === 'function'
+        return (
+          <div key={q.id} className={cx('animate-fade-up', why && 'border-l-2 pl-3', why && (personal ? 'border-amber-200' : 'border-teal-200'))}>
+            {LIFE_IDS.has(q.id) && !LIFE_IDS.has(questions[i - 1]?.id ?? '') && (
+              <p className="-mt-1 mb-4 border-t border-line pt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-navy-400">About you and your day-to-day</p>
+            )}
+            <p className="mb-2 text-[13px] font-medium text-navy-700">
+              {labelOf(q, ctx)}
+              {q.multi && <span className="ml-1 font-normal text-navy-400">(pick any)</span>}
+            </p>
+            {why && <p className="-mt-1 mb-2 text-[11.5px] text-navy-400">{why}</p>}
+            <div className="flex flex-wrap gap-2">
+              {q.options.map((o) => (
+                <Chip key={o} selected={q.multi ? Array.isArray(answers[q.id]) && (answers[q.id] as string[]).includes(o) : answers[q.id] === o} onClick={() => onAnswer(q.id, o, q.multi)}>
+                  {o}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
