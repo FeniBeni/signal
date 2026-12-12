@@ -9,6 +9,7 @@ import { Overview } from './pages/Overview'
 import { PreventiveCare } from './pages/PreventiveCare'
 import { Reports } from './pages/Reports'
 import { RiskPage } from './pages/RiskPage'
+import { WearablesPage } from './pages/WearablesPage'
 import { Settings } from './pages/Settings'
 import { Timeline } from './pages/Timeline'
 
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/preventive" element={<PreventiveCare />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/risk" element={<RiskPage />} />
+            <Route path="/wearables" element={<WearablesPage />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<Overview />} />
           </Routes>

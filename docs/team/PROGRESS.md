@@ -22,3 +22,4 @@
 - 12/12 — 3D body tinted by status (worsening/active/improving/resolved) with a colour key; demo lower back marked worsening; store key v5.
 - 12/12 — 3D body: removed colour key and resolved tint/labels.
 - 12/12 — Check-in questions branch on earlier answers, raise urgent/soon safety flags, and refine possible conditions (decision 006).
+- 12/12 — Wearables page: 11 measurements, 30d–6m graphs vs personal baseline, irregularity detection and alerts with possible causes to discuss (decision 007).

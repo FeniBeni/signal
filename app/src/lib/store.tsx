@@ -51,6 +51,8 @@ type Action =
   | { type: 'SET_NAME'; name: string }
   | { type: 'SET_CITY'; city: string }
   | { type: 'SET_BODY_MODEL'; model: 'male' | 'female' }
+  | { type: 'DISMISS_ALERT'; id: string }
+  | { type: 'RESTORE_ALERTS' }
   | { type: 'ADD_CONDITION'; condition: Omit<UserCondition, 'id' | 'addedAt'> }
   | { type: 'REMOVE_CONDITION'; id: string }
   | { type: 'BOOK_APPOINTMENT'; appointment: Omit<Appointment, 'id' | 'status' | 'demo'> }
@@ -174,6 +176,10 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, conditions: [...(state.conditions ?? []), { ...action.condition, id: uid('cond'), addedAt: nowIso }] }
     case 'REMOVE_CONDITION':
       return { ...state, conditions: (state.conditions ?? []).filter((c) => c.id !== action.id) }
+    case 'DISMISS_ALERT':
+      return { ...state, dismissedAlerts: [...(state.dismissedAlerts ?? []), action.id] }
+    case 'RESTORE_ALERTS':
+      return { ...state, dismissedAlerts: [] }
     case 'SET_BODY_MODEL':
       return { ...state, profile: { ...state.profile, bodyModel: action.model } }
     case 'SET_CITY':

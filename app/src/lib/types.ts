@@ -134,4 +134,6 @@ export interface AppState {
   reportQuestions: string[]
   appointments?: Appointment[]
   conditions?: UserCondition[]
+  /** Wearable alert ids the user has dismissed. */
+  dismissedAlerts?: string[]
 }

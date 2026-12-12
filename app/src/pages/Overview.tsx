@@ -7,6 +7,7 @@ import { FunctionalDashboard } from '../components/FunctionalDashboard'
 import { useDueFollowUps } from '../components/Layout'
 import { FollowUpResponse, ObservationDetail, ObservationRow } from '../components/Observation'
 import { SummaryCard } from '../components/SummaryCard'
+import { WearablesSummary } from '../components/WearablesSummary'
 import { Button, Card, Empty, SectionTitle } from '../components/ui'
 import { daysBetween, formatShort, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
@@ -80,6 +81,8 @@ export function Overview() {
           )
         }
       />
+
+      <WearablesSummary />
 
       <SummaryCard />
 

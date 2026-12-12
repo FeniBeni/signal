@@ -1,10 +1,11 @@
-import { Activity, Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
+import { Activity, Watch, Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { formatWeekday, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { SAFETY_LINE } from '../lib/safety'
 import { useStore } from '../lib/store'
+import { useWearables } from '../lib/useWearables'
 import { cx } from './ui'
 
 export const NAV = [
@@ -13,6 +14,7 @@ export const NAV = [
   { to: '/timeline', label: 'Health Timeline', icon: Clock },
   { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
   { to: '/preventive', label: 'Preventive Care', icon: ShieldCheck },
+  { to: '/wearables', label: 'Wearables', icon: Watch },
   { to: '/risk', label: 'Risk & Prevention', icon: Activity },
   { to: '/reports', label: 'Reports', icon: FileText },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
@@ -69,6 +71,8 @@ function ClockControl() {
 
 function Notifications() {
   const due = useDueFollowUps()
+  const { active: alerts } = useWearables()
+  const total = due.length + alerts.length
   const { now } = useStore()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
@@ -77,15 +81,30 @@ function Notifications() {
       <button
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-navy-700 hover:bg-canvas"
-        aria-label={`Notifications${due.length ? `, ${due.length} follow-up${due.length > 1 ? 's' : ''} due` : ''}`}
+        aria-label={`Notifications${due.length ? `, ${due.length} follow-up${due.length > 1 ? 's' : ''} due` : ''}${alerts.length ? `, ${alerts.length} wearable alert${alerts.length > 1 ? 's' : ''}` : ''}`}
       >
         <Bell size={16} />
-        {due.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white">{due.length}</span>}
+        {total > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white">{total}</span>}
       </button>
       {open && (
         <div className="animate-fade-up absolute right-0 z-40 mt-2 w-80 rounded-xl border border-line bg-surface p-2 shadow-lift">
           <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-400">Simulated notifications</p>
-          {due.length === 0 && <p className="px-2 py-4 text-[13px] text-navy-500">You're all caught up.</p>}
+          {total === 0 && <p className="px-2 py-4 text-[13px] text-navy-500">You're all caught up.</p>}
+          {alerts.map((a) => (
+            <button
+              key={a.id}
+              onClick={() => {
+                setOpen(false)
+                navigate('/wearables')
+              }}
+              className="block w-full rounded-lg px-2 py-2.5 text-left hover:bg-canvas"
+            >
+              <p className="text-[13px] text-navy-900">
+                <span className={a.level === 'doctor' ? 'text-alert-600' : a.level === 'watch' ? 'text-amber-600' : 'text-teal-600'}>●</span> {a.title}
+              </p>
+              <p className="mt-0.5 text-[12px] font-medium text-teal-600">Wearable alert · view →</p>
+            </button>
+          ))}
           {due.map(({ followUp, observation }) => (
             <button
               key={followUp.id}
