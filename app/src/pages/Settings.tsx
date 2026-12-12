@@ -162,7 +162,7 @@ function ReminderSettings() {
   }
   return (
     <Card className="p-5 sm:p-6">
-      <SectionTitle title="Health check-in reminders" subtitle={`At least ${WEEKLY_TARGET} short check-ins a week keep your functional graphs up to date.`} />
+      <SectionTitle title="Health check-in reminders" subtitle={`At least ${WEEKLY_TARGET} a week keeps your graphs useful.`} />
       <label className="mt-4 flex items-center gap-3 text-[14px] text-navy-900">
         <input type="checkbox" className="h-4 w-4 accent-[#6d856a]" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         Remind me to do a health check-in
@@ -184,7 +184,7 @@ function ReminderSettings() {
           <Button size="sm" onClick={askBrowser}>
             {cfg.browser ? 'Browser notifications on' : 'Also notify me in the browser'}
           </Button>
-          <span className="text-[12px] text-navy-400">Works while SIGNAL is open. Reminders when the app is closed need the mobile app or a server (not in this prototype).</span>
+          <span className="text-[12px] text-navy-400">Only while SIGNAL is open (prototype).</span>
         </div>
       </div>
     </Card>

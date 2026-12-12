@@ -12,7 +12,7 @@ import { Button, Card, Empty, SectionTitle } from '../components/ui'
 import { daysBetween, formatShort, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { useStore } from '../lib/store'
-import { checkinReminder, reminderText, WEEKDAYS } from '../lib/reminders'
+import { checkinReminder, reminderText } from '../lib/reminders'
 import type { FollowUp, HealthObservation } from '../lib/types'
 
 export function Overview() {
@@ -62,7 +62,7 @@ export function Overview() {
         <Card className="p-6">
           <Empty
             title="Your health memory starts here"
-            body="Record your first observation from the body map, or load the fictional demo profile from Settings."
+            body="Add your first entry from the body map, or load the demo profile in Settings."
             action={
               <Button variant="primary" onClick={() => navigate('/body')}>
                 Open body map
@@ -169,13 +169,10 @@ function CheckinReminderBanner({ onStart }: { onStart: () => void }) {
         <div>
           <p className="text-[14px] font-semibold text-navy-900">Health check-in due</p>
           <p className="text-[13px] leading-snug text-navy-700">{reminderText(r)}</p>
-          <p className="mt-1 text-[11.5px] text-navy-400">
-            Reminders on {r.days.map((d) => WEEKDAYS[d]).join(' and ')} · change in Settings
-          </p>
         </div>
       </div>
       <Button variant="primary" onClick={onStart} className="shrink-0">
-        Start (under a minute)
+        Start · 1 min
       </Button>
     </div>
   )

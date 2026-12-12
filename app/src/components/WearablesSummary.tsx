@@ -54,7 +54,7 @@ export function WearablesSummary() {
           )
         })}
       </div>
-      <p className="mt-3 text-[11.5px] text-navy-400">Fictional demo data from simulated devices. Not a diagnosis.</p>
+      <p className="mt-3 text-[11.5px] text-navy-400">Demo data · not a diagnosis</p>
     </Card>
   )
 }

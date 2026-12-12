@@ -37,7 +37,7 @@ export function Reports() {
       <div className="no-print">
         <PageHeader
           title="Reports"
-          subtitle="A structured summary of what you've recorded, ready to share at your next consultation."
+          subtitle="Your records, ready to share at an appointment."
           action={
             <Button variant="primary" onClick={() => window.print()} disabled={regions.length === 0}>
               <Printer size={16} /> Print / save as PDF

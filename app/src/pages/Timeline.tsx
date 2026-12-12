@@ -101,7 +101,7 @@ export function Timeline() {
 
   return (
     <div>
-      <PageHeader title="Health Timeline" subtitle="Everything you've recorded, in order. Your personal health memory." />
+      <PageHeader title="Health Timeline" subtitle="Everything you've recorded, in order." />
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <select className={cx(inputCls, 'sm:w-56')} value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Filter by body region">
@@ -124,7 +124,7 @@ export function Timeline() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           <Card className="p-5 sm:p-6">
-            <SectionTitle title="Reported discomfort" subtitle="Filled dots are new observations, hollow dots are follow-ups." />
+            <SectionTitle title="Reported discomfort" subtitle="Filled: observations · hollow: follow-ups" />
             <div className="mt-4">
               {chartSeries.length ? (
                 <TrendChart series={chartSeries} min={0} max={10} yTicks={[0, 5, 10]} height={200} ariaLabel="Reported discomfort over time by region" />
@@ -180,7 +180,7 @@ export function Timeline() {
                 b={comparison.previous.avg === null ? '—' : comparison.previous.avg.toFixed(1)}
               />
             </dl>
-            <p className="mt-4 text-[12px] text-navy-400">Counts of what you recorded. Fewer entries doesn't necessarily mean better health.</p>
+            <p className="mt-4 text-[12px] text-navy-400">Counts of entries, not a health measure.</p>
           </Card>
           <Card className="p-5">
             <SectionTitle title="Legend" />

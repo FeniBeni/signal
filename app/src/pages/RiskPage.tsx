@@ -25,7 +25,7 @@ export function RiskPage() {
     <div>
       <PageHeader
         title="Risk & prevention"
-        subtitle="What research says about conditions coming back, for the conditions and past injuries you've added, and what helps prevent it."
+        subtitle="How often your conditions come back, and how to prevent it."
         action={
           <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus size={16} /> Add a condition
@@ -36,7 +36,7 @@ export function RiskPage() {
       <div className="mb-6 flex gap-3 rounded-[18px] border border-line bg-surface p-4 text-[13px] leading-relaxed text-navy-700">
         <Info size={17} className="mt-0.5 shrink-0 text-teal-600" />
         <p>
-          The figures below come from published studies and describe <strong>groups of people</strong> in those studies. They are not a calculation of your personal risk, which depends on many factors such as age, activity and treatment. A healthcare professional can tell you what applies to you.
+          Published figures about <strong>groups of people</strong>, not your personal risk. A professional can tell you what applies to you.
         </p>
       </div>
 
@@ -45,7 +45,7 @@ export function RiskPage() {
           <Empty
             icon={<ShieldCheck size={28} strokeWidth={1.5} />}
             title="No conditions added yet"
-            body="Add a condition a professional has diagnosed, or a past injury such as a broken bone or sprain, to see what research says about recurrence and prevention."
+            body="Add a diagnosed condition or past injury (e.g. a sprain) to see recurrence research."
             action={
               <Button variant="primary" onClick={() => setAdding(true)}>
                 Add a condition
@@ -70,7 +70,7 @@ export function RiskPage() {
                 <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-navy-400">{regionById(p.regionId).name}</p>
                 <p className="mt-1 text-[14px] leading-relaxed text-navy-900">{p.sentence}</p>
                 {!conditions.some((c) => (p.regionId === 'lower-back' && c.riskId === 'low-back') || (p.regionId === 'neck' && c.riskId === 'neck')) && (
-                  <p className="mt-2 text-[12px] text-navy-500">If a professional has given this a diagnosis, add it above to see research on recurrence.</p>
+                  <p className="mt-2 text-[12px] text-navy-500">Diagnosed? Add it above to see recurrence research.</p>
                 )}
               </li>
             ))}
@@ -198,7 +198,7 @@ export function AddConditionModal({ open, onClose, preset }: { open: boolean; on
             </Field>
           </>
         )}
-        <p className="text-[12px] text-navy-400">SIGNAL doesn't diagnose. Only add conditions a professional has diagnosed or past injuries you know you had.</p>
+        <p className="text-[12px] text-navy-400">Only add diagnosed conditions or injuries you know you had.</p>
       </div>
       <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
         <Button variant="ghost" onClick={() => (reset(), onClose())}>

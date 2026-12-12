@@ -22,13 +22,13 @@ export function PossibleConditionsCard({ observation, compact }: { observation: 
         <p className="mt-3 text-[14px] leading-relaxed text-navy-700">{r.withheldReason}</p>
       ) : (
         <>
-          <p className="mt-2 text-[13px] text-navy-500">Conditions sometimes linked to what you described, in no particular order. This is not a diagnosis. Many other causes are possible, and only a professional can tell.</p>
+          <p className="mt-2 text-[13px] text-navy-500">In no particular order. Not a diagnosis: other causes are possible, only a professional can tell.</p>
           <ul className="mt-3 space-y-2">
             {r.items.map((c, i) => (
               <ConditionItem key={c.id} c={c} defaultOpen={!compact && i === 0} />
             ))}
           </ul>
-          <p className="mt-3 text-[11px] leading-relaxed text-navy-400">Self-care notes are general information of the kind given in public health guidance, not a treatment plan or medical advice. Prototype content, not yet clinically reviewed.</p>
+          <p className="mt-3 text-[11px] leading-relaxed text-navy-400">Self-care notes are general information, not medical advice. Not yet clinically reviewed.</p>
         </>
       )}
     </div>
@@ -47,7 +47,7 @@ function ConditionItem({ c, defaultOpen }: { c: PossibleCondition; defaultOpen?:
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-start justify-between gap-3 p-3.5 text-left" aria-expanded={open}>
         <span className="min-w-0">
           <span className="block text-[14px] font-semibold text-navy-900">{c.name}</span>
-          <span className="mt-0.5 block text-[12px] text-navy-400">Listed because you mentioned: {c.matched}</span>
+          <span className="mt-0.5 block text-[12px] text-navy-400">Because: {c.matched}</span>
         </span>
         <ChevronDown size={16} className={cx('mt-0.5 shrink-0 text-navy-400 transition-transform', open && 'rotate-180')} />
       </button>

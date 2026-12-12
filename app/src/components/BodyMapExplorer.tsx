@@ -21,7 +21,7 @@ export function Legend({ className }: { className?: string }) {
           {STATUS_META[s].label}
         </span>
       ))}
-      <span className="text-navy-400">Colours show your reported progress, not medical severity.</span>
+      <span className="text-navy-400">Your reported progress, not medical severity.</span>
     </div>
   )
 }
@@ -86,7 +86,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
         <div className="flex h-full flex-col">
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-400">Your body</p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight">Where do you notice something?</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-navy-500">Tap a region on the body to see its history or record a new observation.</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-navy-500">Tap a region to see its history or add an entry.</p>
           {idleExtra}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-canvas p-3.5">

@@ -207,7 +207,7 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
       id: `strain-${strain.join('-')}`,
       level: 'watch',
       title: 'Your body may be under strain',
-      body: `Over the last few days several night-time measurements moved outside your usual range together: ${parts.join(', ')}. This combination often shows up at the start of an infection, or after poor sleep, alcohol, stress or hard training.`,
+      body: `Several night readings left your usual range together: ${parts.join(', ')}. Often seen at the start of an infection, or after poor sleep, alcohol, stress or hard training.`,
       since: strain.map((id) => shifted[id]!.since).sort()[0],
       metrics: strain,
       possible: [
@@ -226,7 +226,7 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
       id: 'spo2-low-nights',
       level: 'doctor',
       title: `Low blood oxygen on ${spo2Low.length} nights this month`,
-      body: `Your night-time average was below 93% on ${spo2Low.length} nights in the last 30 days (lowest ${Math.min(...spo2Low.map((p) => p.value)).toFixed(1)}%), while it is usually around ${baselineOf(series.spo2, now, metricById('spo2'))?.median.toFixed(1) ?? '96'}%. Sensors can read low if the device is loose, but repeated low nights are worth mentioning to a doctor, especially if you snore or feel tired during the day.`,
+      body: `Below 93% on ${spo2Low.length} nights (lowest ${Math.min(...spo2Low.map((p) => p.value)).toFixed(1)}%; usually ${baselineOf(series.spo2, now, metricById('spo2'))?.median.toFixed(1) ?? '96'}%). A loose device can read low, but repeated low nights are worth raising, especially if you snore or feel tired by day.`,
       since: spo2Low[0].date,
       metrics: ['spo2', 'sleep'],
       possible: [
@@ -238,7 +238,7 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
     })
   }
   if (shifted.spo2 && !alerts.some((a) => a.id === 'spo2-low-nights')) {
-    alerts.push({ id: 'spo2-shift', level: 'watch', title: 'Night-time oxygen lower than usual', body: 'Your night-time blood oxygen has been below your usual range on several of the last nights.', since: shifted.spo2.since, metrics: ['spo2'], possible: [], who: 'A GP if it continues or you feel breathless.', tips: ['Check the device fits snugly'] })
+    alerts.push({ id: 'spo2-shift', level: 'watch', title: 'Night-time oxygen lower than usual', body: 'Below your usual range on several recent nights.', since: shifted.spo2.since, metrics: ['spo2'], possible: [], who: 'A GP if it continues or you feel breathless.', tips: ['Check the device fits snugly'] })
   }
 
   // Irregular rhythm event.
@@ -246,8 +246,8 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
     alerts.push({
       id: `rhythm-${e.date}`,
       level: 'doctor',
-      title: 'Your watch flagged an irregular heart rhythm',
-      body: 'Your watch sent an irregular rhythm notification. These notifications are not a diagnosis, but a doctor should check your heart rhythm, ideally with an ECG. Seek urgent care if you have chest pain, fainting or breathlessness.',
+      title: 'Irregular heart rhythm flagged by your watch',
+      body: 'Not a diagnosis, but a doctor should check your rhythm, ideally with an ECG. Seek urgent care for chest pain, fainting or breathlessness.',
       since: e.date,
       metrics: ['rhr'],
       possible: [{ name: 'Atrial fibrillation', plain: 'An irregular, often fast heartbeat. It can come and go, sometimes without symptoms, and is treatable. It matters because it raises the chance of stroke.', url: nhs('atrial fibrillation') }],
@@ -268,8 +268,8 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
     alerts.push({
       id: 'bp-high',
       level: 'doctor',
-      title: 'Blood pressure has crept up to above the home threshold',
-      body: `Your average over the last 30 days is ${Math.round(bp.sys.to)}/${Math.round(bp.dia.to)} mmHg, up from ${Math.round(bp.sys.from)}/${Math.round(bp.dia.from)} six months ago. Home readings averaging 135/85 or more are above the usual threshold used by doctors.`,
+      title: 'Blood pressure above the home threshold',
+      body: `30-day average ${Math.round(bp.sys.to)}/${Math.round(bp.dia.to)} mmHg, up from ${Math.round(bp.sys.from)}/${Math.round(bp.dia.from)} six months ago. The usual home threshold is 135/85.`,
       since: recent(series.bpSys, now, 30)[0]?.date ?? isoDate(now),
       metrics: ['bpSys', 'bpDia'],
       possible: [{ name: 'High blood pressure (hypertension)', plain: 'Very common and usually without symptoms. It is confirmed with repeated readings and is very treatable; lifestyle changes help a lot.', url: nhs('high blood pressure') }],
@@ -283,8 +283,8 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
     alerts.push({
       id: 'steps-down',
       level: 'info',
-      title: `You are moving about ${Math.round((1 - steps.to / steps.from) * 100)}% less than a few months ago`,
-      body: `Daily steps averaged ${fmt(metricById('steps'), steps.to)} over the last 30 days, compared with ${fmt(metricById('steps'), steps.from)} six months ago. The drop started around the time you recorded more lower-back discomfort.`,
+      title: `Moving ${Math.round((1 - steps.to / steps.from) * 100)}% less than a few months ago`,
+      body: `${fmt(metricById('steps'), steps.to)} steps a day this month vs ${fmt(metricById('steps'), steps.from)} six months ago. It started around your lower-back flare.`,
       since: recent(series.steps, now, 42)[0]?.date ?? isoDate(now),
       metrics: ['steps', 'active'],
       possible: [],
@@ -299,7 +299,7 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
       id: 'vo2-down',
       level: 'info',
       title: 'Cardio fitness has drifted down',
-      body: `Your VO₂ max estimate went from ${vo2.from.toFixed(1)} to ${vo2.to.toFixed(1)} ml/kg/min over six months. Cardio fitness is one of the strongest markers of long-term health, and it responds well to regular brisk activity.`,
+      body: `VO₂ max ${vo2.from.toFixed(1)} → ${vo2.to.toFixed(1)} ml/kg/min over six months. A strong marker of long-term health; it responds well to brisk activity.`,
       since: recent(series.vo2, now, 30)[0]?.date ?? isoDate(now),
       metrics: ['vo2'],
       possible: [],
@@ -314,7 +314,7 @@ export function detectAlerts(series: Series, events: WearableEvent[], now: Date)
       id: 'sleep-short',
       level: 'info',
       title: 'Shorter sleep for the past month',
-      body: `You have averaged ${mean(sleep.map((p) => p.value)).toFixed(1)} hours a night over the last 4 weeks, below the 7 to 9 hours most adults need and below your own usual ${baselineOf(series.sleep, addDays(now, -28), metricById('sleep'))?.median.toFixed(1) ?? '7'} h.`,
+      body: `${mean(sleep.map((p) => p.value)).toFixed(1)} h a night for 4 weeks (your usual ${baselineOf(series.sleep, addDays(now, -28), metricById('sleep'))?.median.toFixed(1) ?? '7'} h; adults need 7–9).`,
       since: sleep[0].date,
       metrics: ['sleep', 'hrv'],
       possible: [],

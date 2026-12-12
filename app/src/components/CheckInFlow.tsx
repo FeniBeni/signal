@@ -273,22 +273,22 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
         )}
 
         {step === 'details' && (
-          <Q title={`About your ${region.name.toLowerCase()}`} sub="Each answer can open more specific questions, and we use what you have recorded before, so the picture fits you. Skip any you're not sure about.">
+          <Q title={`About your ${region.name.toLowerCase()}`} sub="Questions adapt to your answers and history. Skip any you're unsure about.">
             <QuestionList questions={visibleQuestions} ctx={ctx} answers={answers} onAnswer={setAnswer} />
             <FlagNotes flags={detailFlags} />
-            <p className="mt-4 text-[12px] text-navy-400">{Object.keys(shownAnswers).length} answered · questions adapt as you go</p>
+            <p className="mt-4 text-[12px] text-navy-400">{Object.keys(shownAnswers).length} answered</p>
           </Q>
         )}
 
         {step === 'personal' && (
-          <Q title="A few more, just for you" sub="Based on how strong it is, how it's affecting you and how it's changing. These help a professional understand what matters to you.">
+          <Q title="A few more, just for you" sub="Based on how strong it is and how it's changing.">
             <QuestionList questions={afterQuestions} ctx={ctx} answers={answers} onAnswer={setAnswer} />
             <FlagNotes flags={detailFlags} />
           </Q>
         )}
 
         {step === 'selftest' && (
-          <Q title="Optional: a quick self-check" sub="A simple test of how this area is working today. Recording a result lets you compare over time. You can skip this.">
+          <Q title="Optional: a quick self-check" sub="A quick test to compare over time. Optional.">
             {selfCheck.tests.length === 0 ? (
               <p className="rounded-xl bg-amber-100 p-3.5 text-[14px] text-navy-900 ring-1 ring-amber-200">{selfCheck.skipReason}</p>
             ) : (
@@ -309,7 +309,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
                     }
                   />
                 ))}
-                <p className="text-[12px] text-navy-400">These measure function, not what is causing your discomfort. Results are compared only with your own previous results.</p>
+                <p className="text-[12px] text-navy-400">Measures function, not cause. Compared only with your own results.</p>
               </div>
             )}
           </Q>
@@ -461,7 +461,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
             {highIntensityHint && (
               <div className="mt-4 flex gap-3 rounded-xl bg-amber-100 p-3.5 text-[13px] text-navy-900 ring-1 ring-amber-200">
                 <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />
-                <p>You've described strong discomfort that's affecting you. Consider contacting a doctor or pharmacist today rather than waiting for a reminder.</p>
+                <p>Strong discomfort that's affecting you: consider contacting a doctor or pharmacist today.</p>
               </div>
             )}
 

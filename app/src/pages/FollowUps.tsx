@@ -41,7 +41,7 @@ export function FollowUps() {
     <div>
       <PageHeader
         title="Follow-Ups"
-        subtitle="Check-ins are scheduled automatically around the expected course of each problem: when it is usually at its worst, when it should be easing, and when to get it checked."
+        subtitle="Scheduled automatically: when it usually peaks, should ease, and should be checked."
         action={
           <Button
             onClick={() => {

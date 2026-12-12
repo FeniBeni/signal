@@ -29,7 +29,7 @@ export function PreventiveCare() {
     <div>
       <PageHeader
         title="Preventive Care"
-        subtitle="Keep track of check-ups and screenings you've planned with your healthcare providers."
+        subtitle="Check-ups and screenings you've planned."
         action={
           <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus size={16} /> Add action
@@ -38,7 +38,7 @@ export function PreventiveCare() {
       />
 
       <div className="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-navy-700">
-        SIGNAL doesn't generate screening recommendations. Items here are recorded by you{state.isDemo ? ' (this schedule is fictional)' : ''}. Personalised recommendations would require verified, jurisdiction-specific guidelines and clinical review.
+        Recorded by you{state.isDemo ? ' (fictional schedule)' : ''}. SIGNAL doesn't recommend screenings.
       </div>
 
       {(() => {

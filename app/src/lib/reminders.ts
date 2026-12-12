@@ -41,5 +41,5 @@ export function checkinReminder(state: AppState, now: Date) {
 
 export const reminderText = (r: ReturnType<typeof checkinReminder>) =>
   r.daysSince === null
-    ? 'Take your first health check-in. It takes under a minute and starts your graphs.'
-    : `Time for your health check-in: ${r.thisWeek} of ${r.target} done this week, last one ${r.daysSince === 0 ? 'today' : r.daysSince === 1 ? 'yesterday' : `${r.daysSince} days ago`}. It keeps your graphs up to date.`
+    ? 'Take your first check-in (1 min) to start your graphs.'
+    : `${r.thisWeek} of ${r.target} done this week · last one ${r.daysSince === 0 ? 'today' : r.daysSince === 1 ? 'yesterday' : `${r.daysSince} days ago`}`

@@ -42,14 +42,14 @@ export function WearablesPage() {
     <div>
       <PageHeader
         title="Wearable data"
-        subtitle="Measurements from your watch, ring and connected devices, compared with your own usual range over weeks and months to spot changes early."
+        subtitle="Your devices, compared with your own usual range."
       />
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
         {DEVICES.map((d) => (
           <button
             key={d.id}
-            onClick={() => notify(d.connected ? `${d.name} is connected` : `Connect ${d.name}`, d.connected ? 'This prototype shows fictional demo data for this device.' : 'Device connections are simulated in this prototype; no data leaves your browser.')}
+            onClick={() => notify(d.connected ? `${d.name} is connected` : `Connect ${d.name}`, d.connected ? 'Fictional demo data.' : 'Simulated in this prototype.')}
             className={cx('flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12.5px] font-medium', d.connected ? 'border-teal-200 bg-teal-50 text-teal-700' : 'border-line bg-surface text-navy-500 hover:border-line-strong')}
           >
             <Watch size={13} />
@@ -82,12 +82,12 @@ export function WearablesPage() {
         )}
         <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-navy-400">
           <Info size={13} className="mt-0.5 shrink-0" />
-          Alerts compare your recent readings with your own usual range and a few published thresholds. They are not a diagnosis: consumer devices can be inaccurate (fit, skin, movement), and "possible causes to discuss" are unranked suggestions to talk through with a professional. Prototype rules, not clinically validated.
+          Not a diagnosis. Devices can be inaccurate; possible causes are unranked suggestions to discuss. Prototype rules.
         </p>
       </section>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <SectionTitle title="Your measurements" subtitle="Line: 7-day average · dots: daily values · shaded: your usual range · red: outside it" />
+        <SectionTitle title="Your measurements" subtitle="Line: 7-day average · shaded: usual range · red: outside it" />
         <div className="flex gap-1.5" role="radiogroup" aria-label="Time range">
           {RANGES.map((r) => (
             <Chip key={r.days} selected={range === r.days} onClick={() => setRange(r.days)}>
@@ -181,7 +181,7 @@ function MetricCard({ metric, points, all, second }: { metric: MetricDef; points
 
 function AlertCard({ alert: a, onShow, onDismiss }: { alert: WearableAlert; onShow: () => void; onDismiss: () => void }) {
   const { now } = useStore()
-  const [open, setOpen] = useState(a.level === 'doctor')
+  const [open, setOpen] = useState(false)
   const L = LEVEL[a.level]
   return (
     <article className={cx('rounded-[18px] border p-4', L.cls)}>
@@ -195,7 +195,7 @@ function AlertCard({ alert: a, onShow, onDismiss }: { alert: WearableAlert; onSh
           <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-navy-900">{a.title}</h3>
           <p className="mt-1 text-[13px] leading-relaxed text-navy-700">{a.body}</p>
           <button onClick={() => setOpen((o) => !o)} className="mt-2 flex items-center gap-1 text-[12.5px] font-medium text-teal-700" aria-expanded={open}>
-            {open ? 'Less' : 'What could it be, and what to do'} <ChevronDown size={13} className={cx('transition-transform', open && 'rotate-180')} />
+            {open ? 'Less' : 'Possible causes & what to do'} <ChevronDown size={13} className={cx('transition-transform', open && 'rotate-180')} />
           </button>
           {open && (
             <div className="animate-fade-up mt-2 space-y-3">

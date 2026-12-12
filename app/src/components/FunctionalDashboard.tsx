@@ -49,7 +49,7 @@ export function FunctionalDashboard({ onCheckin }: { onCheckin: () => void }) {
       <SectionTitle
         eyebrow="Longevity"
         title="Functional health"
-        subtitle="Self-reported indicators from your health check-ins (aim for 2 a week). No combined score: each one means exactly what it says."
+        subtitle="From your check-ins · aim for 2 a week"
         action={
           <Button size="sm" variant="soft" onClick={onCheckin}>
             Health check-in

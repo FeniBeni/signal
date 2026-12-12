@@ -35,7 +35,7 @@ export const EMERGENCY_NUMBERS = [
 ]
 
 export const SAFETY_LINE =
-  'SIGNAL organises what you record. It does not diagnose, and it does not replace a healthcare professional.'
+  'SIGNAL organises what you record. It does not diagnose or replace a professional.'
 
 export const FOLLOWUP_CAVEAT =
-  "A follow-up date is a reminder to check in, not advice that it's safe to wait. If something changes or worries you, contact a professional sooner."
+  "A follow-up date isn't advice to wait. If something changes or worries you, contact a professional sooner."

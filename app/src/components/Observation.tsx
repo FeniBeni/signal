@@ -411,7 +411,7 @@ export function ConsultationForm({ open, observation, onClose }: { open: boolean
         <Field label="What you'd like to remember" hint="your own words">
           <textarea className={cx(inputCls, 'min-h-[80px]')} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
-        <p className="text-[12px] text-navy-400">Recorded by you. SIGNAL stores this as patient-reported information, not as a medical record.</p>
+        <p className="text-[12px] text-navy-400">Patient-reported, not a medical record.</p>
       </div>
       <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
         <Button variant="ghost" onClick={onClose}>

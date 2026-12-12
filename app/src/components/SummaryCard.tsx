@@ -37,7 +37,7 @@ export function SummaryCard({ full = false }: { full?: boolean }) {
           {patterns.map((p) => (
             <li key={p.regionId} className="rounded-xl bg-canvas p-3.5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-400">{regionById(p.regionId).name}</p>
-              <p className="mt-1 text-[14px] leading-relaxed text-navy-900">{p.sentence}</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-navy-900">{full ? p.sentence : p.sentence.split(/(?<=\.)\s+/).slice(0, 2).join(' ')}</p>
             </li>
           ))}
         </ul>
@@ -66,7 +66,7 @@ export function SummaryCard({ full = false }: { full?: boolean }) {
 
       <p className="mt-5 flex gap-2 border-t border-line pt-3 text-[12px] leading-relaxed text-navy-400">
         <Info size={14} className="mt-0.5 shrink-0" />
-        This describes what you recorded. It isn't a diagnosis and doesn't show cause and effect. Discuss persistent or worrying symptoms with a healthcare professional.
+        Describes what you recorded. Not a diagnosis.
       </p>
     </Card>
   )
