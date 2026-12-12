@@ -27,6 +27,8 @@ export interface BodyViewerOptions {
 
 export interface BodyViewerHandle {
   select(sel: Selection | null): void;
+  /** SIGNAL addition: tint regions by status. Colours are CSS hex strings; an empty list clears. */
+  setStatus(entries: { key: string; side: Side; color: string }[]): void;
   setView(view: 'front' | 'back'): void;
   dispose(): void;
 }
@@ -363,6 +365,7 @@ const frag = /* glsl */ `
   uniform float uHover;
   uniform float uH;
   uniform float uDebug;
+  uniform vec4 uStatus[64]; // SIGNAL: per-region status colour (rgb) and strength (a)
   varying vec3 vN;
   varying vec3 vV;
   varying vec3 vObj;
@@ -402,6 +405,13 @@ const frag = /* glsl */ `
     col += vec3(0.35, 0.75, 1.0) * scan * 0.18;
 
     float alpha = 0.5 + 0.45 * fres + fib * 0.05;
+
+    // SIGNAL: status tint (active, improving, worsening, resolved)
+    vec4 st = uStatus[int(clamp(vRegion, 0.0, 63.0) + 0.5)];
+    if (st.a > 0.0) {
+      col = mix(col, st.rgb * (0.55 + 0.6 * diff) + st.rgb * fres * 0.6, st.a);
+      alpha = mix(alpha, max(alpha, 0.82), st.a);
+    }
 
     // selection: smooth contour of the region mask (cuts through triangles, no staircase)
     float sw = max(fwidth(vMask), 1e-4);
@@ -478,6 +488,7 @@ export function createBodyViewer(container: HTMLElement, opts: BodyViewerOptions
     uHover: { value: -1 },
     uH: { value: 1.8 },
     uDebug: { value: opts.debugRegions ? 1 : 0 },
+    uStatus: { value: Array.from({ length: 64 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   };
   const material = new THREE.ShaderMaterial({
     vertexShader: vert,
@@ -643,6 +654,15 @@ export function createBodyViewer(container: HTMLElement, opts: BodyViewerOptions
     select(sel) {
       uniforms.uSel.value = sel ? encode(sel.key, sel.side) : -1;
       faces?.outline(sel ? encode(sel.key, sel.side) : -1);
+    },
+    setStatus(entries) {
+      for (const v of uniforms.uStatus.value) v.set(0, 0, 0, 0);
+      for (const e of entries) {
+        const id = encode(e.key, e.side);
+        if (id <= 0 || id >= 64) continue;
+        const c = new THREE.Color(e.color);
+        uniforms.uStatus.value[id].set(c.r, c.g, c.b, 0.62);
+      }
     },
     setView(view) {
       targetAzimuth = view === 'front' ? 0 : Math.PI;

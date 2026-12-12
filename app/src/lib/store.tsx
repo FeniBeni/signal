@@ -19,7 +19,7 @@ import type {
   SelfTestResult,
 } from './types'
 
-const STORAGE_KEY = 'signal.state.v4'
+const STORAGE_KEY = 'signal.state.v5'
 
 export const uid = (p = 'id') =>
   `${p}_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`

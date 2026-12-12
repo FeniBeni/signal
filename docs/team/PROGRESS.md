@@ -19,3 +19,4 @@
 | 2026-12-12 | Claude Code (Walker) | Risk & prevention page (cited recurrence figures + prevention for user-added conditions) and symptoms / general self-care / when to see someone on each possible condition; decision 004; CLAUDE.md rule updated |
 | 2026-12-12 | Claude Code (Walker) | Élias chat resets when it is closed (button, Escape, tapping Élias) or when the user leaves the current screen; late replies are dropped |
 - 12/12 — GLB male/female body models integrated into the body map (decision 005); Élias 'Ask about this region' bridge.
+- 12/12 — 3D body tinted by status (worsening/active/improving/resolved) with a colour key; demo lower back marked worsening; store key v5.
