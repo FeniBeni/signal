@@ -49,7 +49,7 @@ function bodyStates(observations: HealthObservation[]) {
       }
     }
   }
-  return [...out.values()]
+  return [...out.values()].filter((e) => e.state !== 'resolved') // resolved areas are not coloured
 }
 
 const TO_MESH: Record<string, string> = { ...Object.fromEntries(Object.entries(TO_SIGNAL).map(([k, v]) => [v, k])), arms: 'upperArm' }
@@ -140,7 +140,7 @@ export default function HoloBody({ status, selected, onSelect, initialView = 'fr
     }
     return m
   }, [state.observations])
-  const recorded = Object.entries(regionState).sort((a, b) => RANK[b[1]] - RANK[a[1]])
+  const recorded = Object.entries(regionState).filter(([, st]) => st !== 'resolved').sort((a, b) => RANK[b[1]] - RANK[a[1]])
   void status
 
   return (
@@ -164,15 +164,6 @@ export default function HoloBody({ status, selected, onSelect, initialView = 'fr
           <button key={m} role="radio" aria-checked={model === m} onClick={() => dispatch({ type: 'SET_BODY_MODEL', model: m })} className={cx('min-h-[32px] rounded-full px-3 text-[12px] font-medium capitalize', model === m ? 'bg-white text-[#0b1220]' : 'text-slate-200 hover:text-white')}>
             {m}
           </button>
-        ))}
-      </div>
-
-      <div className="pointer-events-none absolute left-3 top-14 flex flex-col gap-1 rounded-xl bg-white/5 px-2.5 py-2 backdrop-blur" aria-label="Colour key">
-        {(Object.keys(BODY_STATE) as BodyState[]).map((k) => (
-          <span key={k} className="flex items-center gap-1.5 text-[11px] text-slate-200">
-            <span className="h-2 w-2 rounded-full" style={{ background: BODY_STATE[k].color }} />
-            {BODY_STATE[k].label}
-          </span>
         ))}
       </div>
 
