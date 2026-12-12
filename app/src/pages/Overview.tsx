@@ -1,6 +1,6 @@
-import { ArrowRight, CalendarClock, Plus, ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, CalendarClock, ClipboardCheck, Plus, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BodyMapExplorer } from '../components/BodyMapExplorer'
 import { FunctionalCheckinModal } from '../components/FunctionalCheckinModal'
 import { FunctionalDashboard } from '../components/FunctionalDashboard'
@@ -12,6 +12,7 @@ import { Button, Card, Empty, SectionTitle } from '../components/ui'
 import { daysBetween, formatShort, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { useStore } from '../lib/store'
+import { checkinReminder, reminderText, WEEKDAYS } from '../lib/reminders'
 import type { FollowUp, HealthObservation } from '../lib/types'
 
 export function Overview() {
@@ -19,6 +20,13 @@ export function Overview() {
   const navigate = useNavigate()
   const due = useDueFollowUps()
   const [checkin, setCheckin] = useState(false)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('checkin')) {
+      setCheckin(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams])
   const [respond, setRespond] = useState<FollowUp | null>(null)
   const [detail, setDetail] = useState<HealthObservation | null>(null)
   const hour = now.getHours()
@@ -41,12 +49,14 @@ export function Overview() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => setCheckin(true)}>Functional check-in</Button>
+          <Button onClick={() => setCheckin(true)}>Health check-in</Button>
           <Button variant="primary" onClick={() => navigate('/body')}>
             <Plus size={16} /> New observation
           </Button>
         </div>
       </header>
+
+      <CheckinReminderBanner onStart={() => setCheckin(true)} />
 
       {state.observations.length === 0 && (
         <Card className="p-6">
@@ -142,6 +152,31 @@ export function Overview() {
       <FunctionalCheckinModal open={checkin} onClose={() => setCheckin(false)} />
       <FollowUpResponse followUp={respond} onClose={() => setRespond(null)} />
       <ObservationDetail observation={detail} onClose={() => setDetail(null)} />
+    </div>
+  )
+}
+
+function CheckinReminderBanner({ onStart }: { onStart: () => void }) {
+  const { state, now } = useStore()
+  const r = checkinReminder(state, now)
+  if (!r.due) return null
+  return (
+    <div className="animate-fade-up flex flex-col gap-3 rounded-[18px] border border-teal-200 bg-teal-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white">
+          <ClipboardCheck size={17} />
+        </span>
+        <div>
+          <p className="text-[14px] font-semibold text-navy-900">Health check-in due</p>
+          <p className="text-[13px] leading-snug text-navy-700">{reminderText(r)}</p>
+          <p className="mt-1 text-[11.5px] text-navy-400">
+            Reminders on {r.days.map((d) => WEEKDAYS[d]).join(' and ')} · change in Settings
+          </p>
+        </div>
+      </div>
+      <Button variant="primary" onClick={onStart} className="shrink-0">
+        Start (under a minute)
+      </Button>
     </div>
   )
 }

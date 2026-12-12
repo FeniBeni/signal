@@ -19,7 +19,7 @@ import type {
   SelfTestResult,
 } from './types'
 
-const STORAGE_KEY = 'signal.state.v5'
+const STORAGE_KEY = 'signal.state.v6'
 
 export const uid = (p = 'id') =>
   `${p}_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`
@@ -52,6 +52,7 @@ type Action =
   | { type: 'SET_CITY'; city: string }
   | { type: 'SET_BODY_MODEL'; model: 'male' | 'female' }
   | { type: 'DISMISS_ALERT'; id: string }
+  | { type: 'SET_REMINDERS'; reminders: { enabled: boolean; days: number[]; browser?: boolean } }
   | { type: 'SET_PROFILE_FACTS'; sex?: 'female' | 'male' | 'other'; ageBand?: string }
   | { type: 'RESTORE_ALERTS' }
   | { type: 'ADD_CONDITION'; condition: Omit<UserCondition, 'id' | 'addedAt'> }
@@ -179,6 +180,8 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, conditions: (state.conditions ?? []).filter((c) => c.id !== action.id) }
     case 'SET_PROFILE_FACTS':
       return { ...state, profile: { ...state.profile, ...(action.sex ? { sex: action.sex } : {}), ...(action.ageBand ? { ageBand: action.ageBand } : {}) } }
+    case 'SET_REMINDERS':
+      return { ...state, reminders: action.reminders }
     case 'DISMISS_ALERT':
       return { ...state, dismissedAlerts: [...(state.dismissedAlerts ?? []), action.id] }
     case 'RESTORE_ALERTS':

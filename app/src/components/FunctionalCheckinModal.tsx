@@ -19,7 +19,7 @@ export function FunctionalCheckinModal({ open, onClose }: { open: boolean; onClo
   const [values, setValues] = useState<Partial<Record<Key, number>>>({})
   const complete = DIMENSIONS.every((d) => values[d.key])
   return (
-    <Modal open={open} onClose={onClose} title="Functional check-in">
+    <Modal open={open} onClose={onClose} title="Health check-in">
       <p className="text-[13px] text-navy-500">Five quick questions about the past week. Optional, and only you see the answers.</p>
       <div className="mt-5 space-y-5">
         {DIMENSIONS.map((d) => (

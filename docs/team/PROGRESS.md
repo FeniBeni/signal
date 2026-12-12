@@ -24,3 +24,4 @@
 - 12/12 — Check-in questions branch on earlier answers, raise urgent/soon safety flags, and refine possible conditions (decision 006).
 - 12/12 — Wearables page: 11 measurements, 30d–6m graphs vs personal baseline, irregularity detection and alerts with possible causes to discuss (decision 007).
 - 12/12 — Check-in personalised from history, past injuries, wearables, age/sex; new final step from strength/impact/trend; no question cap (decision 006 addendum).
+- 12/12 — Health check-in reminders, at least 2 a week (Overview banner, bell, toast, optional browser notification; days in Settings) — decision 008.

@@ -1,11 +1,13 @@
 import { Activity, Watch, Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { formatWeekday, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { SAFETY_LINE } from '../lib/safety'
 import { useStore } from '../lib/store'
 import { useWearables } from '../lib/useWearables'
+import { checkinReminder, reminderText } from '../lib/reminders'
+import { isoDate } from '../lib/dates'
 import { cx } from './ui'
 
 export const NAV = [
@@ -72,7 +74,9 @@ function ClockControl() {
 function Notifications() {
   const due = useDueFollowUps()
   const { active: alerts } = useWearables()
-  const total = due.length + alerts.length
+  const { state } = useStore()
+  const reminder = checkinReminder(state, useStore().now)
+  const total = due.length + alerts.length + (reminder.due ? 1 : 0)
   const { now } = useStore()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
@@ -90,6 +94,18 @@ function Notifications() {
         <div className="animate-fade-up absolute right-0 z-40 mt-2 w-80 rounded-xl border border-line bg-surface p-2 shadow-lift">
           <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-400">Simulated notifications</p>
           {total === 0 && <p className="px-2 py-4 text-[13px] text-navy-500">You're all caught up.</p>}
+          {reminder.due && (
+            <button
+              onClick={() => {
+                setOpen(false)
+                navigate('/?checkin=1')
+              }}
+              className="block w-full rounded-lg px-2 py-2.5 text-left hover:bg-canvas"
+            >
+              <p className="text-[13px] text-navy-900">{reminderText(reminder)}</p>
+              <p className="mt-0.5 text-[12px] font-medium text-teal-600">Start health check-in →</p>
+            </button>
+          )}
           {alerts.map((a) => (
             <button
               key={a.id}
@@ -238,6 +254,40 @@ export function Layout({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <Toasts />
+      <ReminderNudge />
     </div>
   )
+}
+
+/** Once a day, when a health check-in is due: an in-app toast and, if allowed, a browser notification. */
+function ReminderNudge() {
+  const { state, now, notify } = useStore()
+  const r = checkinReminder(state, now)
+  const today = isoDate(now)
+  const done = useRef('')
+  useEffect(() => {
+    if (!r.due || done.current === today) return
+    done.current = today
+    let shown = ''
+    try {
+      shown = localStorage.getItem('signal.reminder.shown') ?? ''
+    } catch {
+      /* storage unavailable */
+    }
+    if (shown === today) return
+    try {
+      localStorage.setItem('signal.reminder.shown', today)
+    } catch {
+      /* storage unavailable */
+    }
+    notify('Health check-in due', `${r.thisWeek} of ${r.target} done this week. It takes under a minute.`)
+    if (state.reminders?.browser && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        new Notification('SIGNAL · health check-in', { body: reminderText(r), icon: 'favicon.svg' })
+      } catch {
+        /* not allowed in this context */
+      }
+    }
+  }, [r.due, today, notify, state.reminders?.browser, r])
+  return null
 }

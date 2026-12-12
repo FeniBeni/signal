@@ -1,8 +1,9 @@
 import { Database, Download, FlaskConical, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Button, Card, Field, inputCls, Modal, PageHeader, SectionTitle } from '../components/ui'
+import { Button, Card, Chip, cx, Field, inputCls, Modal, PageHeader, SectionTitle } from '../components/ui'
 import { SAFETY_LINE } from '../lib/safety'
 import { useStore } from '../lib/store'
+import { checkinReminder, DEFAULT_REMINDERS, WEEKDAYS, WEEKLY_TARGET } from '../lib/reminders'
 import type { AppState } from '../lib/types'
 
 export function Settings() {
@@ -66,6 +67,9 @@ export function Settings() {
             </div>
           </div>
         </Card>
+
+        <ReminderSettings />
+
 
         <Card className="p-5 sm:p-6">
           <SectionTitle title="Your data" subtitle="Export, import or delete everything you've recorded." />
@@ -134,5 +138,55 @@ export function Settings() {
         </div>
       </Modal>
     </div>
+  )
+}
+
+function ReminderSettings() {
+  const { state, dispatch, now, notify } = useStore()
+  const cfg = state.reminders ?? DEFAULT_REMINDERS
+  const r = checkinReminder(state, now)
+  const set = (next: Partial<typeof cfg>) => dispatch({ type: 'SET_REMINDERS', reminders: { ...cfg, ...next } })
+  const toggleDay = (d: number) => {
+    const days = cfg.days.includes(d) ? cfg.days.filter((x) => x !== d) : [...cfg.days, d].sort()
+    if (days.length < WEEKLY_TARGET) {
+      notify('Keep at least 2 days', 'Two check-ins a week keep your graphs meaningful.')
+      return
+    }
+    set({ days })
+  }
+  const askBrowser = async () => {
+    if (typeof Notification === 'undefined') return notify('Not available', 'This browser does not support notifications.')
+    const p = await Notification.requestPermission().catch(() => 'denied' as NotificationPermission)
+    set({ browser: p === 'granted' })
+    notify(p === 'granted' ? 'Browser notifications on' : 'Notifications not allowed', p === 'granted' ? 'You will get a notification when a check-in is due and SIGNAL is open.' : 'You can still see reminders in the app.')
+  }
+  return (
+    <Card className="p-5 sm:p-6">
+      <SectionTitle title="Health check-in reminders" subtitle={`At least ${WEEKLY_TARGET} short check-ins a week keep your functional graphs up to date.`} />
+      <label className="mt-4 flex items-center gap-3 text-[14px] text-navy-900">
+        <input type="checkbox" className="h-4 w-4 accent-[#6d856a]" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+        Remind me to do a health check-in
+      </label>
+      <div className={cx('mt-4', !cfg.enabled && 'pointer-events-none opacity-50')}>
+        <p className="mb-2 text-[13px] font-medium text-navy-700">On these days (pick at least {WEEKLY_TARGET})</p>
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+            <Chip key={d} selected={cfg.days.includes(d)} onClick={() => toggleDay(d)}>
+              {WEEKDAYS[d]}
+            </Chip>
+          ))}
+        </div>
+        <p className="mt-3 text-[12.5px] text-navy-500">
+          This week: {r.thisWeek} of {r.target} done{r.next ? ` · next reminder ${r.next.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}` : ''}
+          {r.due ? ' · one is due now' : ''}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button size="sm" onClick={askBrowser}>
+            {cfg.browser ? 'Browser notifications on' : 'Also notify me in the browser'}
+          </Button>
+          <span className="text-[12px] text-navy-400">Works while SIGNAL is open. Reminders when the app is closed need the mobile app or a server (not in this prototype).</span>
+        </div>
+      </div>
+    </Card>
   )
 }

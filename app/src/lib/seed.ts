@@ -82,7 +82,7 @@ export function buildDemoState(today = new Date()): AppState {
   ]
   const checkins: FunctionalCheckin[] = series.map(([m, e, s, d, a], i) => ({
     id: id('chk'),
-    createdAt: at(-(series.length - 1 - i) * 7 - 1, 20),
+    createdAt: at(-(series.length - 1 - i) * 7 - 4, 20),
     mobility: m,
     energy: e,
     sleepQuality: s,

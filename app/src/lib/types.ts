@@ -136,4 +136,6 @@ export interface AppState {
   conditions?: UserCondition[]
   /** Wearable alert ids the user has dismissed. */
   dismissedAlerts?: string[]
+  /** Health check-in reminder days (0 = Sunday … 6 = Saturday). */
+  reminders?: { enabled: boolean; days: number[]; browser?: boolean }
 }
