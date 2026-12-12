@@ -5,6 +5,7 @@ import { regionById, regionPhrase } from '../lib/regions'
 import { EMERGENCY_NUMBERS, FOLLOWUP_CAVEAT, redFlagsFor } from '../lib/safety'
 import { uid, useStore } from '../lib/store'
 import type { Frequency, FunctionalImpact, HealthObservation, Side, Trend, YesNoUnsure } from '../lib/types'
+import { ProfessionalSuggestionCard } from './ProfessionalSuggestion'
 import { Button, Chip, cx, inputCls } from './ui'
 
 const SENSATIONS = ['Ache', 'Sharp pain', 'Stiffness', 'Tingling or numbness', 'Swelling', 'Weakness', 'Skin change', 'Other']
@@ -57,6 +58,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   const [routine, setRoutine] = useState<string[]>([])
   const [discussed, setDiscussed] = useState<boolean | null>(null)
   const [followIn, setFollowIn] = useState(3)
+  const [saved, setSaved] = useState<HealthObservation | null>(null)
 
   // Adaptive path: skip questions whose answers we already know.
   const startedToday = onset === 'today' || (onset === 'custom' && customDate === isoDate(now))
@@ -101,8 +103,33 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
     }
     dispatch({ type: 'ADD_OBSERVATION', observation, followUpInDays: followIn || null })
     notify('Observation saved', followIn ? `We'll check in with you ${FOLLOW.find((f) => f.days === followIn)?.label.toLowerCase()}.` : 'Added to your health timeline.')
-    onDone(observation)
+    setSaved(observation)
   }
+
+  if (saved)
+    return (
+      <div className="animate-fade-up">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-100 text-teal-700">
+            <Check size={17} />
+          </span>
+          <div>
+            <h3 className="text-[17px] font-semibold tracking-tight">Observation saved</h3>
+            <p className="text-[13px] text-navy-500">
+              {followIn ? `We'll check in with you ${FOLLOW.find((f) => f.days === followIn)?.label.toLowerCase()}.` : 'Added to your health timeline.'}
+            </p>
+          </div>
+        </div>
+        <div className="mt-5">
+          <ProfessionalSuggestionCard observation={saved} />
+        </div>
+        <div className="mt-6 flex justify-end border-t border-line pt-4">
+          <Button variant="primary" onClick={() => onDone(saved)}>
+            Done
+          </Button>
+        </div>
+      </div>
+    )
 
   if (emergency) return <EmergencyPanel onBack={() => setEmergency(false)} onClose={onCancel} />
 

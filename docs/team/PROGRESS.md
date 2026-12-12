@@ -10,3 +10,4 @@
 | 2026-12-12 | Claude Code (Walker) | Decision: Dastan's body map supersedes ours; swap contract and list of screens to keep in docs/team/INTEGRATION.md |
 | 2026-12-12 | Claude Code (Walker) | Decision: feat/mvp-walker build is the base version of the app (supersedes earlier note); INTEGRATION.md updated |
 | 2026-12-12 | Claude Code (Walker) | Body map made the centrepiece: large front+back hero on Overview, full-height map on Body Map page (BodyMapExplorer) |
+| 2026-12-12 | Claude Code (Walker) | After saving an observation: "Who you could talk to" card suggesting a type of professional (GP, physio, podiatrist…) from region/sensation/impact; prototype rules in app/src/lib/routing.ts, need clinical review |

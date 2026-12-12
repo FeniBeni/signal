@@ -6,6 +6,7 @@ import { regionById, sideLabel } from '../lib/regions'
 import { FOLLOWUP_CAVEAT } from '../lib/safety'
 import { useStore } from '../lib/store'
 import type { FollowUp, FunctionalImpact, HealthObservation, Progression } from '../lib/types'
+import { ProfessionalSuggestionCard } from './ProfessionalSuggestion'
 import { TrendChart } from './TrendChart'
 import { Button, Chip, cx, Field, inputCls, IntensityBadge, Modal, StatusPill } from './ui'
 
@@ -72,6 +73,12 @@ export function ObservationDetail({ observation, onClose }: { observation: Healt
         </div>
         {o.description && <p className="mt-4 rounded-xl bg-canvas p-3.5 text-[14px] text-navy-700">“{o.description}”</p>}
         {o.routineChanges.length > 0 && <p className="mt-3 text-[13px] text-navy-500">Routine changes noted: {o.routineChanges.join(', ')}</p>}
+
+        {o.status !== 'resolved' && (
+          <div className="mt-5">
+            <ProfessionalSuggestionCard observation={o} compact />
+          </div>
+        )}
 
         {points.length > 1 && (
           <div className="mt-6">
