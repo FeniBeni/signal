@@ -1,0 +1,10 @@
+# 005 — GLB body models with Male / Female choice
+
+**Status:** accepted · 12/12/2026
+
+- The 3D body map now uses the team's Draco-compressed GLB models (`app/public/models/body.glb`, `body-female.glb`) and scene (`app/src/features/body-map/`, from the integration package), replacing the primitive mannequin.
+- `components/HoloBody.tsx` wraps `createBodyViewer` behind our existing body-map contract (our 16 region ids, `onSelect(regionId, side)`), mapping mesh keys (upperArm/forearm → arms, hand → wrists-hands, …).
+- Male / Female toggle on the viewer; the choice is stored as `profile.bodyModel` (default male).
+- Two path edits to the package: Draco decoder and model URLs are **relative** (`draco/`, `models/…`) because the app is served from a sub-path (artifact / static hosting), not the domain root. Draco decoder files are copied from `three/examples/jsm/libs/draco` (same version as our three).
+- The scene highlights only the selected area, so recorded statuses are shown as chips over the viewer. The 2D map remains the fallback when WebGL is unavailable, and the List view stays available.
+- Élias gains the package's `elias:ask` bridge ("Ask Élias" from a selected region); our reset-on-exit behaviour is kept.

@@ -18,3 +18,4 @@
 | 2026-12-12 | Claude Code (Walker) | « Sauge organique » visual style applied to the existing pages (palette, 22px cards, no gradients, sage logo); Élias companion integrated bottom-right; fixed mobile horizontal overflow on grid pages; decision 003 |
 | 2026-12-12 | Claude Code (Walker) | Risk & prevention page (cited recurrence figures + prevention for user-added conditions) and symptoms / general self-care / when to see someone on each possible condition; decision 004; CLAUDE.md rule updated |
 | 2026-12-12 | Claude Code (Walker) | Élias chat resets when it is closed (button, Escape, tapping Élias) or when the user leaves the current screen; late replies are dropped |
+- 12/12 — GLB male/female body models integrated into the body map (decision 005); Élias 'Ask about this region' bridge.

@@ -122,7 +122,7 @@ export interface UserCondition {
 
 export interface AppState {
   version: 1
-  profile: { displayName: string; city?: string }
+  profile: { displayName: string; city?: string; bodyModel?: 'male' | 'female' }
   isDemo: boolean
   /** Simulated time progression, in days, for demos. */
   clockOffsetDays: number

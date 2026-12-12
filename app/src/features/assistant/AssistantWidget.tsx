@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EliasAvatar } from './EliasAvatar';
 import { askElias, isEmergency, type ChatMessage } from './assistantService';
 import type { EliasMood } from './eliasScene';
+import { ELIAS_ASK_EVENT } from './bridge';
 import './assistant.css';
 
 const SUGGESTIONS = ['How do I log back pain?', 'How do follow-ups work?', 'Help me prepare for my doctor'];
@@ -67,6 +68,19 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
     else setMood((m) => (m === 'listening' ? 'idle' : m));
   }, [input, busy]);
 
+  // Other features (e.g. the body map's "Ask Élias about this") can hand Élias a question.
+  const sendRef = useRef<(text: string) => void>(() => {});
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      setOpen(true);
+      setGreeting(false);
+      if (q) sendRef.current(q);
+    };
+    window.addEventListener(ELIAS_ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ELIAS_ASK_EVENT, onAsk);
+  }, []);
+
   async function send(text: string) {
     const q = text.trim();
     if (!q || busy) return;
@@ -83,6 +97,8 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
     setMood('speaking');
     setTimeout(() => setMood('idle'), 2600);
   }
+
+  sendRef.current = (text: string) => void send(text);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();

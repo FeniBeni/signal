@@ -7,7 +7,7 @@ import type { BodyView, HealthObservation, ObservationStatus, Side } from '../li
 import { webglAvailable } from '../lib/webgl'
 import { BodyFigure, useRegionStatus } from './BodyFigure'
 
-const Body3D = lazy(() => import('./Body3D'))
+const HoloBody = lazy(() => import('./HoloBody'))
 import { CheckInFlow } from './CheckInFlow'
 import { ObservationDetail, ObservationRow } from './Observation'
 import { Button, Card, cx, Modal, STATUS_META, StatusPill } from './ui'
@@ -185,7 +185,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
                   ))}
                 </div>
               ) : (
-                <p className="text-[13px] font-medium text-navy-500">{mode === 'map' ? (use3D ? '3D body' : 'Tap any region') : 'All regions'}</p>
+                <p className="text-[13px] font-medium text-navy-500">{mode === 'map' ? (use3D ? 'Drag to turn · tap where it hurts' : 'Tap any region') : 'All regions'}</p>
               )}
               <div className="flex items-center gap-1">
                 {variant === 'page' && mode === 'map' && !use3D && (
@@ -207,7 +207,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
             {mode === 'map' ? (
               use3D ? (
                 <Suspense fallback={<div className={cx('mt-2 flex items-center justify-center text-[13px] text-navy-400', stageCls)}>Loading 3D body…</div>}>
-                  <Body3D
+                  <HoloBody
                     status={status}
                     selected={selected}
                     onSelect={(r, s) => select(r, s)}
