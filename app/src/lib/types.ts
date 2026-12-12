@@ -109,6 +109,17 @@ export interface Appointment {
   demo: true
 }
 
+export interface UserCondition {
+  id: string
+  riskId: string // RISK_DB id
+  label: string
+  side?: 'left' | 'right' | 'both'
+  since?: string // YYYY or YYYY-MM
+  source: 'diagnosed' | 'self-reported'
+  notes?: string
+  addedAt: string
+}
+
 export interface AppState {
   version: 1
   profile: { displayName: string; city?: string }
@@ -122,4 +133,5 @@ export interface AppState {
   consultations: Consultation[]
   reportQuestions: string[]
   appointments?: Appointment[]
+  conditions?: UserCondition[]
 }

@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { addDays, DAY } from './dates'
 import { buildDemoState, buildEmptyState } from './seed'
 import type {
+  UserCondition,
   Appointment,
   AppState,
   Consultation,
@@ -18,7 +19,7 @@ import type {
   SelfTestResult,
 } from './types'
 
-const STORAGE_KEY = 'signal.state.v3'
+const STORAGE_KEY = 'signal.state.v4'
 
 export const uid = (p = 'id') =>
   `${p}_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`
@@ -49,6 +50,8 @@ type Action =
   | { type: 'SET_QUESTIONS'; questions: string[] }
   | { type: 'SET_NAME'; name: string }
   | { type: 'SET_CITY'; city: string }
+  | { type: 'ADD_CONDITION'; condition: Omit<UserCondition, 'id' | 'addedAt'> }
+  | { type: 'REMOVE_CONDITION'; id: string }
   | { type: 'BOOK_APPOINTMENT'; appointment: Omit<Appointment, 'id' | 'status' | 'demo'> }
   | { type: 'CANCEL_APPOINTMENT'; id: string }
   | { type: 'ADVANCE_CLOCK'; days: number }
@@ -166,6 +169,10 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, reportQuestions: action.questions }
     case 'SET_NAME':
       return { ...state, profile: { ...state.profile, displayName: action.name } }
+    case 'ADD_CONDITION':
+      return { ...state, conditions: [...(state.conditions ?? []), { ...action.condition, id: uid('cond'), addedAt: nowIso }] }
+    case 'REMOVE_CONDITION':
+      return { ...state, conditions: (state.conditions ?? []).filter((c) => c.id !== action.id) }
     case 'SET_CITY':
       return { ...state, profile: { ...state.profile, city: action.city } }
     case 'BOOK_APPOINTMENT': {

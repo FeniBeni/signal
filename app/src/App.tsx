@@ -8,6 +8,7 @@ import { FollowUps } from './pages/FollowUps'
 import { Overview } from './pages/Overview'
 import { PreventiveCare } from './pages/PreventiveCare'
 import { Reports } from './pages/Reports'
+import { RiskPage } from './pages/RiskPage'
 import { Settings } from './pages/Settings'
 import { Timeline } from './pages/Timeline'
 
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="/follow-ups" element={<FollowUps />} />
             <Route path="/preventive" element={<PreventiveCare />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/risk" element={<RiskPage />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<Overview />} />
           </Routes>

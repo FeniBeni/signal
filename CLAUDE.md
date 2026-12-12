@@ -10,7 +10,7 @@ Read `docs/product/BRIEF.md` before any change; it is the single source of truth
 
 ## Product rules
 - Stack: React + TypeScript + Tailwind, body map, Supabase, LLM API server-side only.
-- Never add definitive diagnoses, probabilities, risk scores or biological age. Exception (decision 002): a curated, unranked list of *possible conditions to discuss* may be shown, always labelled "not a diagnosis", linked to a trusted source, paired with "who to talk to", and never for chest symptoms or urgent flags. The AI summary stays descriptive only.
+- Never add definitive diagnoses, probabilities, risk scores or biological age. Exception (decision 002): a curated, unranked list of *possible conditions to discuss* may be shown, always labelled "not a diagnosis", linked to a trusted source, paired with "who to talk to", and never for chest symptoms or urgent flags. The AI summary stays descriptive only. Decision 004: the Risk & prevention page may show published recurrence figures, each with its source, framed as findings about groups of people (never a personal risk score), for conditions the user adds; possible-condition cards may list typical symptoms and general self-care (no named medicines or doses).
 - Synthetic data only; label demo data as fictional.
 - No secrets in the repo.
 - Work on a feature branch; merge to `main` only when tested.

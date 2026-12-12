@@ -108,6 +108,10 @@ export function buildDemoState(today = new Date()): AppState {
     consultations: [
       { id: id('con'), date: day(-30), professional: 'General practitioner', observationIds: [head.id], notes: 'Discussed end-of-day headaches.' },
     ],
+    conditions: [
+      { id: id('cond'), riskId: 'ankle-sprain', label: 'Ankle sprain', side: 'right', since: '2024-06', source: 'diagnosed', notes: 'Twisted while running; seen at urgent care.', addedAt: at(-90) },
+      { id: id('cond'), riskId: 'fracture', label: 'Wrist fracture', side: 'left', since: '2016', source: 'diagnosed', notes: 'Fell while skiing.', addedAt: at(-90) },
+    ],
     reportQuestions: [
       'What could be contributing to my recurring lower-back discomfort?',
       'Are there movements or habits I should change at my desk?',

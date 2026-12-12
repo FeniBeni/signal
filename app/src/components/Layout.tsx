@@ -1,4 +1,4 @@
-import { Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
+import { Activity, Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { formatWeekday, relativeDays } from '../lib/dates'
@@ -13,6 +13,7 @@ export const NAV = [
   { to: '/timeline', label: 'Health Timeline', icon: Clock },
   { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
   { to: '/preventive', label: 'Preventive Care', icon: ShieldCheck },
+  { to: '/risk', label: 'Risk & Prevention', icon: Activity },
   { to: '/reports', label: 'Reports', icon: FileText },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ]
