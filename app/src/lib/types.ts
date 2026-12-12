@@ -90,9 +90,23 @@ export interface Consultation {
   notes: string
 }
 
+export interface Appointment {
+  id: string
+  providerId: string
+  providerName: string
+  providerTitle: string
+  address: string
+  start: string
+  observationId?: string
+  reason: string
+  shareReport: boolean
+  status: 'booked' | 'cancelled'
+  demo: true
+}
+
 export interface AppState {
   version: 1
-  profile: { displayName: string }
+  profile: { displayName: string; city?: string }
   isDemo: boolean
   /** Simulated time progression, in days, for demos. */
   clockOffsetDays: number
@@ -102,4 +116,5 @@ export interface AppState {
   preventive: PreventiveAction[]
   consultations: Consultation[]
   reportQuestions: string[]
+  appointments?: Appointment[]
 }

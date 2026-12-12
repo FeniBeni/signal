@@ -27,6 +27,7 @@ export function Overview() {
     .filter((p) => p.status === 'planned' && daysBetween(now, p.scheduledDate) >= 0)
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
     .slice(0, 3)
+  const nextAppt = (state.appointments ?? []).filter((a) => a.status === 'booked' && new Date(a.start) >= now).sort((a, b) => a.start.localeCompare(b.start))[0]
 
   return (
     <div className="space-y-5">
@@ -103,6 +104,15 @@ export function Overview() {
                 </Link>
               }
             />
+            {nextAppt && (
+              <div className="mt-3 rounded-xl bg-teal-50 p-3 ring-1 ring-teal-200">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-700">Next appointment</p>
+                <p className="mt-0.5 text-[14px] font-medium">{nextAppt.providerName}</p>
+                <p className="text-[12px] text-navy-500">
+                  {new Date(nextAppt.start).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {nextAppt.providerTitle}
+                </p>
+              </div>
+            )}
             <ul className="mt-3 space-y-3">
               {upcoming.map((p) => (
                 <li key={p.id} className="flex items-start gap-3">

@@ -5,6 +5,7 @@ import { regionPhrase } from '../lib/regions'
 import { suggestProfessional } from '../lib/routing'
 import { useStore } from '../lib/store'
 import type { HealthObservation } from '../lib/types'
+import { NearbyProviders } from './NearbyProviders'
 import { Button, cx } from './ui'
 
 /** "Who you could talk to" card, shown after saving and in observation details. */
@@ -37,6 +38,8 @@ export function ProfessionalSuggestionCard({ observation, compact }: { observati
           ))}
         </ul>
       )}
+
+      <NearbyProviders type={r.primary.id} label={r.primary.title} observation={observation} limit={compact ? 2 : 3} />
 
       <p className={cx('mt-3 rounded-lg px-3 py-2 text-[13px]', r.timing === 'soon' ? 'bg-amber-100 text-navy-900 ring-1 ring-amber-200' : 'bg-surface text-navy-700')}>{r.timingLabel}</p>
 

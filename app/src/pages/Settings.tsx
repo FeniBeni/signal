@@ -41,6 +41,11 @@ export function Settings() {
             <Field label="Display name">
               <input className={inputCls} value={state.profile.displayName} onChange={(e) => dispatch({ type: 'SET_NAME', name: e.target.value })} placeholder="Your first name" />
             </Field>
+            <div className="mt-4">
+              <Field label="Your city" hint="used to suggest nearby practitioners">
+                <input className={inputCls} value={state.profile.city ?? 'Paris'} onChange={(e) => dispatch({ type: 'SET_CITY', city: e.target.value })} placeholder="Paris" />
+              </Field>
+            </div>
           </div>
         </Card>
 

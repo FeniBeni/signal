@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { addDays, DAY } from './dates'
 import { buildDemoState, buildEmptyState } from './seed'
 import type {
+  Appointment,
   AppState,
   Consultation,
   FollowUp,
@@ -47,6 +48,9 @@ type Action =
   | { type: 'ADD_CONSULTATION'; consultation: Omit<Consultation, 'id'> }
   | { type: 'SET_QUESTIONS'; questions: string[] }
   | { type: 'SET_NAME'; name: string }
+  | { type: 'SET_CITY'; city: string }
+  | { type: 'BOOK_APPOINTMENT'; appointment: Omit<Appointment, 'id' | 'status' | 'demo'> }
+  | { type: 'CANCEL_APPOINTMENT'; id: string }
   | { type: 'ADVANCE_CLOCK'; days: number }
   | { type: 'RESET_CLOCK' }
   | { type: 'LOAD_DEMO' }
@@ -152,6 +156,21 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, reportQuestions: action.questions }
     case 'SET_NAME':
       return { ...state, profile: { ...state.profile, displayName: action.name } }
+    case 'SET_CITY':
+      return { ...state, profile: { ...state.profile, city: action.city } }
+    case 'BOOK_APPOINTMENT': {
+      const appt: Appointment = { ...action.appointment, id: uid('appt'), status: 'booked', demo: true }
+      const observations = action.appointment.observationId
+        ? state.observations.map((o) =>
+            o.id === action.appointment.observationId
+              ? { ...o, updatedAt: nowIso, notes: [...o.notes, { id: uid('note'), createdAt: nowIso, text: `Booked ${appt.providerTitle.toLowerCase()} (${appt.providerName}) for ${new Date(appt.start).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (demo booking).` }] }
+              : o,
+          )
+        : state.observations
+      return { ...state, appointments: [...(state.appointments ?? []), appt], observations }
+    }
+    case 'CANCEL_APPOINTMENT':
+      return { ...state, appointments: (state.appointments ?? []).map((a) => (a.id === action.id ? { ...a, status: 'cancelled' } : a)) }
     case 'ADVANCE_CLOCK':
       return { ...state, clockOffsetDays: state.clockOffsetDays + action.days }
     case 'RESET_CLOCK':

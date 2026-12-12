@@ -13,3 +13,8 @@ After saving an observation, users want to know what it might be, who to see and
 - Moves SIGNAL closer to a symptom checker. Pitch it as "helps you prepare for the conversation with a professional", not "tells you what you have".
 - All rule sets are prototypes and **must be reviewed by clinicians** before real-world use.
 - Supabase: `health_observations.details jsonb`, `health_observations.self_tests jsonb`, `follow_ups.self_tests jsonb` (migration 0002).
+
+## Addendum — nearby practitioners and booking
+- `app/src/lib/providers.ts` lists **fictional** practitioners with simulated availability; the in-app booking is a demo and is labelled as such.
+- Real booking needs a partner integration (e.g. Doctolib's partner programme). Until then, each list links to Doctolib's public search for the same specialty and city (Google Maps for pharmacies and occupational health).
+- We don't show real practitioners' names next to a booking that can't actually book.

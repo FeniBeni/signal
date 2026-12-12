@@ -1,4 +1,4 @@
-import { Check, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { CalendarCheck2, Check, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button, Card, cx, Field, inputCls, Modal, PageHeader, SectionTitle } from '../components/ui'
 import { daysBetween, formatDate, formatMonth, isoDate, relativeDays, addDays } from '../lib/dates'
@@ -40,6 +40,40 @@ export function PreventiveCare() {
       <div className="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-navy-700">
         SIGNAL doesn't generate screening recommendations. Items here are recorded by you{state.isDemo ? ' (this schedule is fictional)' : ''}. Personalised recommendations would require verified, jurisdiction-specific guidelines and clinical review.
       </div>
+
+      {(() => {
+        const appts = (state.appointments ?? []).filter((a) => a.status === 'booked' && new Date(a.start) >= now).sort((a, b) => a.start.localeCompare(b.start))
+        if (!appts.length) return null
+        return (
+          <Card className="mb-6 p-5 sm:p-6">
+            <SectionTitle title="Upcoming appointments" subtitle="Booked in SIGNAL (demo bookings with fictional practitioners)" />
+            <ul className="mt-4 space-y-2">
+              {appts.map((a) => (
+                <li key={a.id} className="flex items-center gap-3 rounded-xl border border-line p-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+                    <CalendarCheck2 size={18} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-medium">
+                      {a.providerName} · {a.providerTitle}
+                    </p>
+                    <p className="text-[12px] text-navy-500">
+                      {new Date(a.start).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} · {a.address}
+                    </p>
+                    <p className="text-[12px] text-navy-400">
+                      {a.reason}
+                      {a.shareReport ? ' · consultation report shared' : ''}
+                    </p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => dispatch({ type: 'CANCEL_APPOINTMENT', id: a.id })}>
+                    Cancel
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )
+      })()}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-5 sm:p-6">
