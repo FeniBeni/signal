@@ -185,7 +185,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
                   ))}
                 </div>
               ) : (
-                <p className="text-[13px] font-medium text-navy-500">{mode === 'map' ? (use3D ? 'Drag to turn · tap where it hurts' : 'Tap any region') : 'All regions'}</p>
+                <p className="text-[13px] font-medium text-navy-500">{mode === 'map' ? (use3D ? 'Drag to turn · tap where it hurts' : 'Tap any region · 3D body needs WebGL, which this viewer has turned off') : 'All regions'}</p>
               )}
               <div className="flex items-center gap-1">
                 {variant === 'page' && mode === 'map' && !use3D && (
