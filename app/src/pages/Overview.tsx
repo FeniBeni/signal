@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarClock, Plus, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BodyFigure, useRegionStatus } from '../components/BodyFigure'
+import { BodyMapExplorer } from '../components/BodyMapExplorer'
 import { FunctionalCheckinModal } from '../components/FunctionalCheckinModal'
 import { FunctionalDashboard } from '../components/FunctionalDashboard'
 import { useDueFollowUps } from '../components/Layout'
@@ -12,13 +12,11 @@ import { daysBetween, formatShort, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { useStore } from '../lib/store'
 import type { FollowUp, HealthObservation } from '../lib/types'
-import { Legend } from './BodyMapPage'
 
 export function Overview() {
   const { state, now } = useStore()
   const navigate = useNavigate()
   const due = useDueFollowUps()
-  const status = useRegionStatus(state.observations)
   const [checkin, setCheckin] = useState(false)
   const [respond, setRespond] = useState<FollowUp | null>(null)
   const [detail, setDetail] = useState<HealthObservation | null>(null)
@@ -31,15 +29,14 @@ export function Overview() {
     .slice(0, 3)
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[13px] text-navy-500">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">
             {greeting}
             {state.profile.displayName ? `, ${state.profile.displayName}` : ''}.
           </h1>
-          <p className="mt-1 text-[14px] text-navy-500">Understand your body today. Protect your health tomorrow.</p>
         </div>
         <div className="flex gap-2">
           <Button onClick={() => setCheckin(true)}>Functional check-in</Button>
@@ -48,25 +45,6 @@ export function Overview() {
           </Button>
         </div>
       </header>
-
-      {due.length > 0 && (
-        <div className="animate-fade-up rounded-2xl border border-amber-200 bg-amber-100/60 p-4 shadow-soft sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-amber-600 ring-1 ring-amber-200">
-              <CalendarClock size={18} />
-            </span>
-            <div className="flex-1">
-              <p className="text-[14px] font-medium text-navy-900">
-                You recorded {regionPhrase(due[0].observation.regionId)} discomfort {relativeDays(due[0].observation.createdAt, now)}. How are you feeling today?
-              </p>
-              {due.length > 1 && <p className="text-[12px] text-navy-500">+{due.length - 1} more follow-up{due.length > 2 ? 's' : ''} due</p>}
-            </div>
-            <Button variant="primary" onClick={() => setRespond(due[0].followUp)}>
-              Check in
-            </Button>
-          </div>
-        </div>
-      )}
 
       {state.observations.length === 0 && (
         <Card className="p-6">
@@ -82,26 +60,27 @@ export function Overview() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <SummaryCard />
-        <Card className="p-5">
-          <SectionTitle
-            title="Your body map"
-            action={
-              <Link to="/body" className="text-[13px] font-medium text-teal-600 hover:text-teal-700">
-                Open →
-              </Link>
-            }
-          />
-          <Link to="/body" className="mt-2 flex justify-center gap-2" aria-label="Open body map">
-            <BodyFigure view="front" status={status} compact className="h-56 w-28" />
-            <BodyFigure view="back" status={status} compact className="h-56 w-28" />
-          </Link>
-          <div className="mt-2">
-            <Legend />
-          </div>
-        </Card>
-      </div>
+      <BodyMapExplorer
+        variant="hero"
+        idleExtra={
+          due.length > 0 && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-100/60 p-3.5">
+              <div className="flex items-start gap-2.5">
+                <CalendarClock size={17} className="mt-0.5 shrink-0 text-amber-600" />
+                <p className="text-[13px] leading-snug text-navy-900">
+                  You recorded {regionPhrase(due[0].observation.regionId)} discomfort {relativeDays(due[0].observation.createdAt, now)}. How are you feeling today?
+                </p>
+              </div>
+              <Button variant="primary" size="sm" className="mt-3 w-full" onClick={() => setRespond(due[0].followUp)}>
+                Check in
+              </Button>
+              {due.length > 1 && <p className="mt-2 text-center text-[12px] text-navy-500">+{due.length - 1} more due</p>}
+            </div>
+          )
+        }
+      />
+
+      <SummaryCard />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <FunctionalDashboard onCheckin={() => setCheckin(true)} />

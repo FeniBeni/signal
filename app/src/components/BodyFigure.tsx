@@ -95,7 +95,14 @@ export function BodyFigure({ view, status, selected, onSelect, compact, classNam
         tabIndex={interactive ? 0 : -1}
         aria-label={interactive ? label : undefined}
         aria-pressed={interactive ? isSel : undefined}
-        onClick={interactive ? () => onSelect!(s.regionId, side) : undefined}
+        onClick={
+          interactive
+            ? (e) => {
+                e.currentTarget.style.fill = ''
+                onSelect!(s.regionId, side)
+              }
+            : undefined
+        }
         onKeyDown={
           interactive
             ? (e) => {
