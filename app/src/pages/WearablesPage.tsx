@@ -4,7 +4,9 @@ import { Button, Card, Chip, PageHeader, SectionTitle, cx } from '../components/
 import { WearableChart } from '../components/WearableChart'
 import { formatShort, relativeDays } from '../lib/dates'
 import { useStore } from '../lib/store'
-import { useWearables } from '../lib/useWearables'
+import { useCheckinPlan, useWearables } from '../lib/useWearables'
+import { EventQuestionCard } from '../components/EventQuestion'
+import type { EventQuestion } from '../lib/reminders'
 import { baselineOf, fmt, METRICS, metricById, rolling, type MetricDef, type MetricId, type Point, type WearableAlert } from '../lib/wearables'
 
 const DEVICES = [
@@ -34,6 +36,7 @@ export function WearablesPage() {
   const { series, active, dismissedCount } = useWearables()
   const [range, setRange] = useState(90)
   const [focus, setFocus] = useState<MetricId[] | null>(null)
+  const plan = useCheckinPlan()
 
   const cut = (pts: Point[]) => pts.filter((p) => (now.getTime() - new Date(p.date).getTime()) / 86_400_000 <= range)
   const groups = [...new Set(METRICS.map((m) => m.group))]
@@ -76,7 +79,7 @@ export function WearablesPage() {
         ) : (
           <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
             {active.map((a) => (
-              <AlertCard key={a.id} alert={a} onShow={() => setFocus(a.metrics)} onDismiss={() => dispatch({ type: 'DISMISS_ALERT', id: a.id })} />
+              <AlertCard key={a.id} alert={a} question={plan.events.find((e) => e.alertId === a.id)} onShow={() => setFocus(a.metrics)} onDismiss={() => dispatch({ type: 'DISMISS_ALERT', id: a.id })} />
             ))}
           </div>
         )}
@@ -179,7 +182,7 @@ function MetricCard({ metric, points, all, second }: { metric: MetricDef; points
   )
 }
 
-function AlertCard({ alert: a, onShow, onDismiss }: { alert: WearableAlert; onShow: () => void; onDismiss: () => void }) {
+function AlertCard({ alert: a, question, onShow, onDismiss }: { alert: WearableAlert; question?: EventQuestion; onShow: () => void; onDismiss: () => void }) {
   const { now } = useStore()
   const [open, setOpen] = useState(false)
   const L = LEVEL[a.level]
@@ -226,6 +229,11 @@ function AlertCard({ alert: a, onShow, onDismiss }: { alert: WearableAlert; onSh
                   ))}
                 </ul>
               </div>
+            </div>
+          )}
+          {question && (
+            <div className="mt-3">
+              <EventQuestionCard q={question} compact />
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-2">

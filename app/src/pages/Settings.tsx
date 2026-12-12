@@ -3,7 +3,8 @@ import { useRef, useState } from 'react'
 import { Button, Card, Chip, cx, Field, inputCls, Modal, PageHeader, SectionTitle } from '../components/ui'
 import { SAFETY_LINE } from '../lib/safety'
 import { useStore } from '../lib/store'
-import { checkinReminder, DEFAULT_REMINDERS, WEEKDAYS, WEEKLY_TARGET } from '../lib/reminders'
+import { DEFAULT_REMINDERS, MIN_DAYS, reminderText, WEEKDAYS } from '../lib/reminders'
+import { useCheckinPlan } from '../lib/useWearables'
 import type { AppState } from '../lib/types'
 
 export function Settings() {
@@ -142,14 +143,14 @@ export function Settings() {
 }
 
 function ReminderSettings() {
-  const { state, dispatch, now, notify } = useStore()
+  const { state, dispatch, notify } = useStore()
   const cfg = state.reminders ?? DEFAULT_REMINDERS
-  const r = checkinReminder(state, now)
+  const r = useCheckinPlan()
   const set = (next: Partial<typeof cfg>) => dispatch({ type: 'SET_REMINDERS', reminders: { ...cfg, ...next } })
   const toggleDay = (d: number) => {
     const days = cfg.days.includes(d) ? cfg.days.filter((x) => x !== d) : [...cfg.days, d].sort()
-    if (days.length < WEEKLY_TARGET) {
-      notify('Keep at least 2 days', 'Two check-ins a week keep your graphs meaningful.')
+    if (days.length < MIN_DAYS) {
+      notify('Keep at least one day', 'One check-in a week keeps your graphs meaningful.')
       return
     }
     set({ days })
@@ -162,13 +163,13 @@ function ReminderSettings() {
   }
   return (
     <Card className="p-5 sm:p-6">
-      <SectionTitle title="Health check-in reminders" subtitle={`At least ${WEEKLY_TARGET} a week keeps your graphs useful.`} />
+      <SectionTitle title="Health check-in reminders" subtitle="At least once a week. Every 2 days while something is being watched, plus a quick question when your watch spots a change." />
       <label className="mt-4 flex items-center gap-3 text-[14px] text-navy-900">
         <input type="checkbox" className="h-4 w-4 accent-[#6d856a]" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
         Remind me to do a health check-in
       </label>
       <div className={cx('mt-4', !cfg.enabled && 'pointer-events-none opacity-50')}>
-        <p className="mb-2 text-[13px] font-medium text-navy-700">On these days (pick at least {WEEKLY_TARGET})</p>
+        <p className="mb-2 text-[13px] font-medium text-navy-700">Preferred day(s)</p>
         <div className="flex flex-wrap gap-2">
           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
             <Chip key={d} selected={cfg.days.includes(d)} onClick={() => toggleDay(d)}>
@@ -177,8 +178,8 @@ function ReminderSettings() {
           ))}
         </div>
         <p className="mt-3 text-[12.5px] text-navy-500">
-          This week: {r.thisWeek} of {r.target} done{r.next ? ` · next reminder ${r.next.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}` : ''}
-          {r.due ? ' · one is due now' : ''}
+          {reminderText(r)}
+          {r.due ? ' · due now' : r.next ? ` · next ${r.next.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}` : ''}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button size="sm" onClick={askBrowser}>

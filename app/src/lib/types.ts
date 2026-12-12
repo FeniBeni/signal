@@ -138,4 +138,6 @@ export interface AppState {
   dismissedAlerts?: string[]
   /** Health check-in reminder days (0 = Sunday … 6 = Saturday). */
   reminders?: { enabled: boolean; days: number[]; browser?: boolean }
+  /** Quick answers to event questions raised by wearable alerts. */
+  alertResponses?: Record<string, { at: string; answers: string[] }>
 }

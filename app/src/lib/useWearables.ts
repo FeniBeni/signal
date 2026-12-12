@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { isoDate } from './dates'
 import { useStore } from './store'
 import { demoSeries, detectAlerts } from './wearables'
+import { checkinPlan } from './reminders'
 
 /** Demo wearable data for the simulated "today", with detected alerts (dismissed ones filtered out). */
 export function useWearables() {
@@ -14,4 +15,11 @@ export function useWearables() {
   }, [day])
   const dismissed = new Set(state.dismissedAlerts ?? [])
   return { ...data, active: data.alerts.filter((a) => !dismissed.has(a.id)), dismissedCount: data.alerts.filter((a) => dismissed.has(a.id)).length }
+}
+
+/** Check-in plan: weekly baseline, every 2 days while something is watched, plus event questions. */
+export function useCheckinPlan() {
+  const { state, now } = useStore()
+  const { active } = useWearables()
+  return checkinPlan(state, now, active)
 }

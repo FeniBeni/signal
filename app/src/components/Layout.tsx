@@ -5,8 +5,8 @@ import { formatWeekday, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { SAFETY_LINE } from '../lib/safety'
 import { useStore } from '../lib/store'
-import { useWearables } from '../lib/useWearables'
-import { checkinReminder, reminderText } from '../lib/reminders'
+import { useCheckinPlan, useWearables } from '../lib/useWearables'
+import { reminderText } from '../lib/reminders'
 import { isoDate } from '../lib/dates'
 import { cx } from './ui'
 
@@ -74,8 +74,7 @@ function ClockControl() {
 function Notifications() {
   const due = useDueFollowUps()
   const { active: alerts } = useWearables()
-  const { state } = useStore()
-  const reminder = checkinReminder(state, useStore().now)
+  const reminder = useCheckinPlan()
   const total = due.length + alerts.length + (reminder.due ? 1 : 0)
   const { now } = useStore()
   const [open, setOpen] = useState(false)
@@ -102,8 +101,9 @@ function Notifications() {
               }}
               className="block w-full rounded-lg px-2 py-2.5 text-left hover:bg-canvas"
             >
-              <p className="text-[13px] text-navy-900">{reminderText(reminder)}</p>
-              <p className="mt-0.5 text-[12px] font-medium text-teal-600">Start health check-in →</p>
+              <p className="text-[13px] text-navy-900">Health check-in due</p>
+              <p className="text-[12px] text-navy-500">{reminderText(reminder)}</p>
+              <p className="mt-0.5 text-[12px] font-medium text-teal-600">Start →</p>
             </button>
           )}
           {alerts.map((a) => (
@@ -118,7 +118,7 @@ function Notifications() {
               <p className="text-[13px] text-navy-900">
                 <span className={a.level === 'doctor' ? 'text-alert-600' : a.level === 'watch' ? 'text-amber-600' : 'text-teal-600'}>●</span> {a.title}
               </p>
-              <p className="mt-0.5 text-[12px] font-medium text-teal-600">Wearable alert · view →</p>
+              <p className="mt-0.5 text-[12px] font-medium text-teal-600">{reminder.events.some((e) => e.alertId === a.id) ? 'Quick question · answer →' : 'Wearable alert · view →'}</p>
             </button>
           ))}
           {due.map(({ followUp, observation }) => (
@@ -262,7 +262,7 @@ export function Layout({ children }: { children: ReactNode }) {
 /** Once a day, when a health check-in is due: an in-app toast and, if allowed, a browser notification. */
 function ReminderNudge() {
   const { state, now, notify } = useStore()
-  const r = checkinReminder(state, now)
+  const r = useCheckinPlan()
   const today = isoDate(now)
   const done = useRef('')
   useEffect(() => {
@@ -280,7 +280,7 @@ function ReminderNudge() {
     } catch {
       /* storage unavailable */
     }
-    notify('Health check-in due', `${r.thisWeek} of ${r.target} done this week. It takes under a minute.`)
+    notify('Health check-in due', reminderText(r))
     if (state.reminders?.browser && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
         new Notification('SIGNAL · health check-in', { body: reminderText(r), icon: 'favicon.svg' })

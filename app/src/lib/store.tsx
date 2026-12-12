@@ -52,6 +52,7 @@ type Action =
   | { type: 'SET_CITY'; city: string }
   | { type: 'SET_BODY_MODEL'; model: 'male' | 'female' }
   | { type: 'DISMISS_ALERT'; id: string }
+  | { type: 'RESPOND_ALERT'; id: string; answers: string[] }
   | { type: 'SET_REMINDERS'; reminders: { enabled: boolean; days: number[]; browser?: boolean } }
   | { type: 'SET_PROFILE_FACTS'; sex?: 'female' | 'male' | 'other'; ageBand?: string }
   | { type: 'RESTORE_ALERTS' }
@@ -182,6 +183,8 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, profile: { ...state.profile, ...(action.sex ? { sex: action.sex } : {}), ...(action.ageBand ? { ageBand: action.ageBand } : {}) } }
     case 'SET_REMINDERS':
       return { ...state, reminders: action.reminders }
+    case 'RESPOND_ALERT':
+      return { ...state, alertResponses: { ...(state.alertResponses ?? {}), [action.id]: { at: nowIso, answers: action.answers } } }
     case 'DISMISS_ALERT':
       return { ...state, dismissedAlerts: [...(state.dismissedAlerts ?? []), action.id] }
     case 'RESTORE_ALERTS':

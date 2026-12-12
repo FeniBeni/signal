@@ -12,7 +12,9 @@ import { Button, Card, Empty, SectionTitle } from '../components/ui'
 import { daysBetween, formatShort, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { useStore } from '../lib/store'
-import { checkinReminder, reminderText } from '../lib/reminders'
+import { reminderText } from '../lib/reminders'
+import { useCheckinPlan } from '../lib/useWearables'
+import { EventQuestionCard } from '../components/EventQuestion'
 import type { FollowUp, HealthObservation } from '../lib/types'
 
 export function Overview() {
@@ -157,23 +159,28 @@ export function Overview() {
 }
 
 function CheckinReminderBanner({ onStart }: { onStart: () => void }) {
-  const { state, now } = useStore()
-  const r = checkinReminder(state, now)
-  if (!r.due) return null
+  const r = useCheckinPlan()
+  const event = r.events[0]
+  if (!r.due && !event) return null
   return (
-    <div className="animate-fade-up flex flex-col gap-3 rounded-[18px] border border-teal-200 bg-teal-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white">
-          <ClipboardCheck size={17} />
-        </span>
-        <div>
-          <p className="text-[14px] font-semibold text-navy-900">Health check-in due</p>
-          <p className="text-[13px] leading-snug text-navy-700">{reminderText(r)}</p>
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      {r.due && (
+        <div className="animate-fade-up flex items-center justify-between gap-3 rounded-[18px] border border-teal-200 bg-teal-50 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white">
+              <ClipboardCheck size={17} />
+            </span>
+            <div>
+              <p className="text-[14px] font-semibold text-navy-900">Health check-in due</p>
+              <p className="text-[12.5px] leading-snug text-navy-500">{reminderText(r)}</p>
+            </div>
+          </div>
+          <Button variant="primary" onClick={onStart} className="shrink-0">
+            Start · 1 min
+          </Button>
         </div>
-      </div>
-      <Button variant="primary" onClick={onStart} className="shrink-0">
-        Start · 1 min
-      </Button>
+      )}
+      {event && <EventQuestionCard q={event} onFullCheckin={onStart} />}
     </div>
   )
 }
