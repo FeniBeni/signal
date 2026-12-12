@@ -6,7 +6,11 @@ import { regionById, sideLabel } from '../lib/regions'
 import { FOLLOWUP_CAVEAT } from '../lib/safety'
 import { useStore } from '../lib/store'
 import type { FollowUp, FunctionalImpact, HealthObservation, Progression } from '../lib/types'
+import { formatAnswer, questionLabel } from '../lib/questions'
+import { formatResult, selfTestsFor, SELF_TESTS } from '../lib/selftests'
+import { PossibleConditionsCard } from './PossibleConditions'
 import { ProfessionalSuggestionCard } from './ProfessionalSuggestion'
+import { SelfTestCard } from './SelfTestCard'
 import { TrendChart } from './TrendChart'
 import { Button, Chip, cx, Field, inputCls, IntensityBadge, Modal, StatusPill } from './ui'
 
@@ -73,9 +77,21 @@ export function ObservationDetail({ observation, onClose }: { observation: Healt
         </div>
         {o.description && <p className="mt-4 rounded-xl bg-canvas p-3.5 text-[14px] text-navy-700">“{o.description}”</p>}
         {o.routineChanges.length > 0 && <p className="mt-3 text-[13px] text-navy-500">Routine changes noted: {o.routineChanges.join(', ')}</p>}
+        {o.details && Object.keys(o.details).length > 0 && (
+          <dl className="mt-4 grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
+            {Object.entries(o.details).map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-navy-500">{questionLabel(o.regionId, k)}</dt>
+                <dd className="font-medium text-navy-900">{formatAnswer(v)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <SelfTestHistory observation={o} />
 
         {o.status !== 'resolved' && (
-          <div className="mt-5">
+          <div className="mt-5 space-y-3">
+            <PossibleConditionsCard observation={o} compact />
             <ProfessionalSuggestionCard observation={o} compact />
           </div>
         )}
@@ -172,6 +188,40 @@ export function ObservationDetail({ observation, onClose }: { observation: Healt
   )
 }
 
+export function selfTestHistory(state: { followUps: FollowUp[] }, o: HealthObservation) {
+  const rows: Array<{ testId: string; value: string | number; at: string }> = [...(o.selfTests ?? [])]
+  for (const f of state.followUps) if (f.observationId === o.id && f.selfTests) rows.push(...f.selfTests)
+  return rows.sort((a, b) => a.at.localeCompare(b.at))
+}
+
+function SelfTestHistory({ observation }: { observation: HealthObservation }) {
+  const { state } = useStore()
+  const rows = selfTestHistory(state, observation)
+  if (!rows.length) return null
+  const byTest = new Map<string, typeof rows>()
+  for (const r of rows) byTest.set(r.testId, [...(byTest.get(r.testId) ?? []), r])
+  return (
+    <div className="mt-5">
+      <p className="mb-2 text-[13px] font-medium text-navy-700">Self-check results</p>
+      <div className="space-y-2">
+        {[...byTest.entries()].map(([id, rs]) => (
+          <div key={id} className="rounded-xl border border-line px-3.5 py-2.5">
+            <p className="text-[13px] font-medium">{SELF_TESTS[id]?.name ?? id}</p>
+            <p className="mt-0.5 text-[13px] text-navy-500">
+              {rs.map((r, i) => (
+                <span key={i}>
+                  {i > 0 && <span className="mx-1.5 text-navy-300">→</span>}
+                  <span className="font-medium text-navy-900">{formatResult(id, r.value)}</span> <span className="text-[11px]">({formatDate(r.at)})</span>
+                </span>
+              ))}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Fact({ k, v }: { k: string; v: string }) {
   return (
     <div className="rounded-xl border border-line px-3.5 py-2.5">
@@ -201,7 +251,11 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
   const [impact, setImpact] = useState<FunctionalImpact | ''>('')
   const [notes, setNotes] = useState('')
   const [next, setNext] = useState(3)
+  const [results, setResults] = useState<Record<string, string | number>>({})
   if (!followUp || !o) return null
+  const previous = selfTestHistory(state, o)
+  const repeatIds = [...new Set(previous.map((r) => r.testId))]
+  const canRepeat = repeatIds.length > 0 && selfTestsFor({ regionId: o.regionId, sensation: o.sensation, intensity: intensity ?? latestIntensity(o, state.followUps), impact: impact || o.functionalImpact, trend: progression === 'worsened' ? 'worsening' : 'unchanged', answers: o.details ?? {} }).tests.length > 0
   const current = intensity ?? latestIntensity(o, state.followUps)
   const reset = () => {
     setProgression('')
@@ -209,6 +263,7 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
     setImpact('')
     setNotes('')
     setNext(3)
+    setResults({})
   }
   const submit = () => {
     dispatch({
@@ -219,6 +274,7 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
       functionalImpact: progression === 'resolved' ? 'none' : ((impact || o.functionalImpact) as FunctionalImpact),
       notes: notes.trim() || undefined,
       nextInDays: progression === 'resolved' ? null : next || null,
+      selfTests: Object.entries(results).map(([testId, value]) => ({ testId, value, at: now.toISOString() })),
     })
     notify('Follow-up saved', progression === 'resolved' ? 'Marked as resolved. Glad to hear it.' : 'Added to this observation’s history.')
     reset()
@@ -264,6 +320,33 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
               ))}
             </div>
           </div>
+          {canRepeat && progression !== 'worsened' && (
+            <div>
+              <p className="mb-2 text-[13px] font-medium text-navy-700">Repeat your self-check <span className="font-normal text-navy-400">(optional)</span></p>
+              <div className="space-y-2">
+                {repeatIds.map((id) => {
+                  const last = [...previous].reverse().find((r) => r.testId === id)
+                  return (
+                    <SelfTestCard
+                      key={id}
+                      test={SELF_TESTS[id]}
+                      value={results[id]}
+                      defaultOpen={false}
+                      previous={last ? formatResult(id, last.value) : undefined}
+                      onChange={(v) =>
+                        setResults((r) => {
+                          const n = { ...r }
+                          if (v === undefined) delete n[id]
+                          else n[id] = v
+                          return n
+                        })
+                      }
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          )}
           {progression === 'worsened' && (
             <p className="rounded-xl bg-amber-100 p-3 text-[13px] text-navy-900 ring-1 ring-amber-200">
               Since it's getting worse, consider contacting a doctor or pharmacist rather than waiting for the next reminder.

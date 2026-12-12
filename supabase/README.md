@@ -5,3 +5,4 @@
 ## Contents
 - `migrations/0001_init.sql` — all tables from brief §12, RLS on every user-owned table, body regions seeded
 - `functions/summarize/` — LLM summary scaffold (describe, never diagnose); needs `ANTHROPIC_API_KEY` secret
+- `migrations/0002_details_and_self_tests.sql` — adaptive answers + self-check results (jsonb)

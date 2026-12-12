@@ -44,6 +44,12 @@ export function suggestProfessional(o: HealthObservation): RoutingResult {
   const swelling = /swelling/i.test(o.sensation)
   const exercise = o.routineChanges.includes('New exercise') || o.routineChanges.includes('Minor knock or strain')
   const desk = o.routineChanges.includes('More desk time')
+  const d = o.details ?? {}
+  const list = (k: string) => (Array.isArray(d[k]) ? (d[k] as string[]) : d[k] ? [String(d[k])] : [])
+  const unstableKnee = list('mechanical').some((m) => m === 'Locking or catching' || m === 'Giving way')
+  const afterInjury = /twist or fall/.test(String(d.started ?? ''))
+  const radiating = /below the knee|Down the arm/.test(String(d.spread ?? ''))
+  const morningHeel = o.regionId === 'feet' && list('worse_when').includes('First steps in the morning')
 
   const basedOn = `Based on what you recorded: ${o.sensation.toLowerCase()} in the ${where} area, ${o.intensity}/10, ${o.functionalImpact === 'none' ? 'no' : o.functionalImpact} effect on daily activities${o.trend === 'worsening' ? ', getting worse' : ''}.`
 
@@ -57,13 +63,19 @@ export function suggestProfessional(o: HealthObservation): RoutingResult {
   } else if (skin) {
     primary = { ...P.gp, why: 'A GP can look at a skin change first and refer you to a dermatologist if needed.' }
     alternatives.push({ ...P.dermatologist, why: 'A skin specialist, usually seen after a GP referral in France.' })
+  } else if ((o.regionId === 'knees' || o.regionId === 'ankles') && (unstableKnee || afterInjury)) {
+    primary = { ...P.gp, why: `Because it ${afterInjury ? 'started after a twist or fall' : 'locks or gives way'}, have the ${where} examined by a GP first. They can refer you to a sports doctor or for imaging if needed.` }
+    alternatives.push({ ...P.sports, why: 'Specialises in joint and sport injuries.' })
+  } else if (radiating) {
+    primary = { ...P.gp, why: 'Because it spreads into the limb, a GP should take a look first. They can then guide you to physiotherapy or a specialist.' }
+    alternatives.push({ ...P.physio, why: 'Often helpful once a GP has assessed it, usually on prescription in France.' })
   } else if (nerve) {
     primary = { ...P.gp, why: 'Tingling, numbness or weakness is worth having a GP assess. They can arrange tests or a specialist referral if needed.' }
     if (desk && (o.regionId === 'wrists-hands' || o.regionId === 'elbows' || o.regionId === 'neck')) {
       alternatives.push({ ...P.occupational, why: 'You noted more desk time. They can look at your workstation set-up.' })
     }
   } else if (o.regionId === 'feet') {
-    primary = { ...P.podiatrist, why: 'A foot specialist for recurring foot discomfort, footwear and gait.' }
+    primary = { ...P.podiatrist, why: morningHeel ? 'A foot specialist can look at heel discomfort that is worst with the first steps of the day, and advise on footwear and insoles.' : 'A foot specialist for recurring foot discomfort, footwear and gait.' }
     alternatives.push({ ...P.gp, why: 'If it persists, follows an injury or comes with swelling.' })
   } else if (MSK.has(o.regionId)) {
     if (swelling || strong) {

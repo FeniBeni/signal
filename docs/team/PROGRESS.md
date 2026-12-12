@@ -11,3 +11,4 @@
 | 2026-12-12 | Claude Code (Walker) | Decision: feat/mvp-walker build is the base version of the app (supersedes earlier note); INTEGRATION.md updated |
 | 2026-12-12 | Claude Code (Walker) | Body map made the centrepiece: large front+back hero on Overview, full-height map on Body Map page (BodyMapExplorer) |
 | 2026-12-12 | Claude Code (Walker) | After saving an observation: "Who you could talk to" card suggesting a type of professional (GP, physio, podiatrist…) from region/sensation/impact; prototype rules in app/src/lib/routing.ts, need clinical review |
+| 2026-12-12 | Claude Code (Walker) | Adaptive region-specific questions, optional functional self-checks (CDC chair stand etc.) with instructions and tracking, and an unranked "possible conditions to discuss" list with NHS links; decision 002, migration 0002, CLAUDE.md rule updated |

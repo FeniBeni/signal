@@ -13,6 +13,7 @@ import type {
   HealthObservation,
   PreventiveAction,
   Progression,
+  SelfTestResult,
 } from './types'
 
 const STORAGE_KEY = 'signal.state.v1'
@@ -36,6 +37,7 @@ type Action =
       functionalImpact: FunctionalImpact
       notes?: string
       nextInDays?: number | null
+      selfTests?: SelfTestResult[]
     }
   | { type: 'SKIP_FOLLOWUP'; id: string }
   | { type: 'ADD_CHECKIN'; checkin: Omit<FunctionalCheckin, 'id' | 'createdAt'> }
@@ -106,7 +108,7 @@ function reducer(state: AppState, action: Action): AppState {
       if (!target) return state
       const followUps: FollowUp[] = state.followUps.map((f) =>
         f.id === action.id
-          ? { ...f, status: 'completed', completedAt: nowIso, progression: action.progression, intensity: action.intensity, functionalImpact: action.functionalImpact, notes: action.notes }
+          ? { ...f, status: 'completed', completedAt: nowIso, progression: action.progression, intensity: action.intensity, functionalImpact: action.functionalImpact, notes: action.notes, selfTests: action.selfTests }
           : f,
       )
       if (action.nextInDays && action.progression !== 'resolved') {

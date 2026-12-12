@@ -7,6 +7,9 @@ import { daysBetween, formatDate } from '../lib/dates'
 import { functionalTrend, generateSummary, latestIntensity } from '../lib/insights'
 import { REGIONS, regionById, sideLabel } from '../lib/regions'
 import { useStore } from '../lib/store'
+import { formatAnswer, questionLabel } from '../lib/questions'
+import { formatResult, SELF_TESTS } from '../lib/selftests'
+import { selfTestHistory } from '../components/Observation'
 
 const RANGES = [
   { days: 90, label: '3 months' },
@@ -198,6 +201,28 @@ function ReportSheet({ regions, range }: { regions: string[]; range: number }) {
                 <span className="font-medium">Previous consultations (as recorded by patient):</span> {consults.map((c) => `${formatDate(c.date)}, ${c.professional}${c.notes ? ` — ${c.notes}` : ''}`).join('; ')}
               </p>
             )}
+            {(() => {
+              const latest = obs[obs.length - 1]
+              const det = Object.entries(latest.details ?? {})
+              const tests = obs.flatMap((o) => selfTestHistory(state, o))
+              const byTest = new Map<string, typeof tests>()
+              for (const t of tests) byTest.set(t.testId, [...(byTest.get(t.testId) ?? []), t])
+              return (
+                <>
+                  {det.length > 0 && (
+                    <p className="mt-2 text-[12px] text-navy-700">
+                      <span className="font-medium">Pattern described (latest entry):</span> {det.map(([k, v]) => `${questionLabel(rid, k).replace(/\?$/, '')}: ${formatAnswer(v)}`).join(' · ')}
+                    </p>
+                  )}
+                  {byTest.size > 0 && (
+                    <p className="mt-1 text-[12px] text-navy-700">
+                      <span className="font-medium">Self-check results (self-administered):</span>{' '}
+                      {[...byTest.entries()].map(([id, rs]) => `${SELF_TESTS[id]?.name ?? id}: ${rs.map((r) => `${formatResult(id, r.value)} (${formatDate(r.at)})`).join(' → ')}`).join(' · ')}
+                    </p>
+                  )}
+                </>
+              )
+            })()}
             {notes.length > 0 && (
               <p className="mt-1 text-[12px] text-navy-700">
                 <span className="font-medium">Patient notes:</span> {notes.map((n) => n.text).join(' · ')}

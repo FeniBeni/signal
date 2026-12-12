@@ -5,7 +5,11 @@ import { regionById, regionPhrase } from '../lib/regions'
 import { EMERGENCY_NUMBERS, FOLLOWUP_CAVEAT, redFlagsFor } from '../lib/safety'
 import { uid, useStore } from '../lib/store'
 import type { Frequency, FunctionalImpact, HealthObservation, Side, Trend, YesNoUnsure } from '../lib/types'
+import { formatAnswer, questionsFor, type Answers } from '../lib/questions'
+import { formatResult, selfTestsFor } from '../lib/selftests'
+import { PossibleConditionsCard } from './PossibleConditions'
 import { ProfessionalSuggestionCard } from './ProfessionalSuggestion'
+import { SelfTestCard } from './SelfTestCard'
 import { Button, Chip, cx, inputCls } from './ui'
 
 const SENSATIONS = ['Ache', 'Sharp pain', 'Stiffness', 'Tingling or numbness', 'Swelling', 'Weakness', 'Skin change', 'Other']
@@ -29,7 +33,7 @@ const FOLLOW = [
   { days: 0, label: 'No reminder' },
 ]
 
-type Step = 'safety' | 'what' | 'when' | 'intensity' | 'impact' | 'context' | 'review'
+type Step = 'safety' | 'what' | 'details' | 'when' | 'intensity' | 'impact' | 'context' | 'selftest' | 'review'
 
 interface Props {
   regionId: string
@@ -59,13 +63,26 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   const [discussed, setDiscussed] = useState<boolean | null>(null)
   const [followIn, setFollowIn] = useState(3)
   const [saved, setSaved] = useState<HealthObservation | null>(null)
+  const [answers, setAnswers] = useState<Answers>({})
+  const [results, setResults] = useState<Record<string, string | number>>({})
 
   // Adaptive path: skip questions whose answers we already know.
   const startedToday = onset === 'today' || (onset === 'custom' && customDate === isoDate(now))
-  const steps: Step[] = ['safety', 'what', 'when', 'intensity', 'impact', 'context', 'review']
+  const visibleQuestions = questionsFor(regionId, sensation, answers)
+  const selfCheck = selfTestsFor({ regionId, sensation, intensity, impact, trend, answers })
+  const showSelfTest = selfCheck.tests.length > 0 || (!!selfCheck.skipReason && !['chest', 'abdomen', 'head'].includes(regionId))
+  const steps: Step[] = ['safety', 'what', 'details', 'when', 'intensity', 'impact', 'context', ...(showSelfTest ? (['selftest'] as Step[]) : []), 'review']
   const [step, setStep] = useState<Step>('safety')
   const idx = steps.indexOf(step)
-  const go = (dir: 1 | -1) => setStep(steps[Math.min(steps.length - 1, Math.max(0, idx + dir))])
+  const go = (dir: 1 | -1) => setStep(steps[Math.min(steps.length - 1, Math.max(0, (idx < 0 ? steps.length - 1 : idx) + dir))])
+  const setAnswer = (id: string, v: string, multi?: boolean) =>
+    setAnswers((a) => {
+      if (!multi) return { ...a, [id]: a[id] === v ? '' : v }
+      const cur = Array.isArray(a[id]) ? (a[id] as string[]) : []
+      const exclusive = /^(No clear pattern|None of these|Nothing so far|Nothing I can tell)$/
+      const next = cur.includes(v) ? cur.filter((x) => x !== v) : exclusive.test(v) ? [v] : [...cur.filter((x) => !exclusive.test(x)), v]
+      return { ...a, [id]: next }
+    })
 
   const onsetDate = onset === 'custom' ? customDate : isoDate(addDays(now, -(ONSET.find((o) => o.id === onset)?.days ?? 0)))
   const highIntensityHint = intensity >= 8 && (frequency === 'constant' || trend === 'worsening' || impact === 'severe')
@@ -73,6 +90,8 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   const canNext: Record<Step, boolean> = {
     safety: true,
     what: !!sensation,
+    details: true,
+    selftest: true,
     when: !!onset && (onset !== 'custom' || !!customDate) && (prior.length > 0 || !!previous),
     intensity: !!frequency,
     impact: !!impact && (startedToday || !!trend),
@@ -100,6 +119,10 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
       createdAt: nowIso,
       updatedAt: nowIso,
       notes: [],
+      details: Object.fromEntries(
+        visibleQuestions.map((q) => [q.id, answers[q.id]]).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : !!v)),
+      ),
+      selfTests: selfCheck.tests.filter((t) => results[t.id] !== undefined).map((t) => ({ testId: t.id, value: results[t.id], at: nowIso })),
     }
     dispatch({ type: 'ADD_OBSERVATION', observation, followUpInDays: followIn || null })
     notify('Observation saved', followIn ? `We'll check in with you ${FOLLOW.find((f) => f.days === followIn)?.label.toLowerCase()}.` : 'Added to your health timeline.')
@@ -120,7 +143,8 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
             </p>
           </div>
         </div>
-        <div className="mt-5">
+        <div className="mt-5 space-y-3">
+          <PossibleConditionsCard observation={saved} />
           <ProfessionalSuggestionCard observation={saved} />
         </div>
         <div className="mt-6 flex justify-end border-t border-line pt-4">
@@ -204,6 +228,56 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
               onChange={(e) => setDescription(e.target.value)}
               maxLength={400}
             />
+          </Q>
+        )}
+
+        {step === 'details' && (
+          <Q title={`A few questions about your ${region.name.toLowerCase()}`} sub="These help describe the pattern. Skip any you're not sure about.">
+            <div className="space-y-5">
+              {visibleQuestions.map((q) => (
+                <div key={q.id} className="animate-fade-up">
+                  <p className="mb-2 text-[13px] font-medium text-navy-700">
+                    {q.label}
+                    {q.multi && <span className="ml-1 font-normal text-navy-400">(pick any)</span>}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {q.options.map((o) => (
+                      <Chip key={o} selected={q.multi ? Array.isArray(answers[q.id]) && (answers[q.id] as string[]).includes(o) : answers[q.id] === o} onClick={() => setAnswer(q.id, o, q.multi)}>
+                        {o}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Q>
+        )}
+
+        {step === 'selftest' && (
+          <Q title="Optional: a quick self-check" sub="A simple test of how this area is working today. Recording a result lets you compare over time. You can skip this.">
+            {selfCheck.tests.length === 0 ? (
+              <p className="rounded-xl bg-amber-100 p-3.5 text-[14px] text-navy-900 ring-1 ring-amber-200">{selfCheck.skipReason}</p>
+            ) : (
+              <div className="space-y-3">
+                {selfCheck.tests.map((t, i) => (
+                  <SelfTestCard
+                    key={t.id}
+                    test={t}
+                    value={results[t.id]}
+                    defaultOpen={i === 0}
+                    onChange={(v) =>
+                      setResults((r) => {
+                        const n = { ...r }
+                        if (v === undefined) delete n[t.id]
+                        else n[t.id] = v
+                        return n
+                      })
+                    }
+                  />
+                ))}
+                <p className="text-[12px] text-navy-400">These measure function, not what is causing your discomfort. Results are compared only with your own previous results.</p>
+              </div>
+            )}
           </Q>
         )}
 
@@ -337,6 +411,16 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
               <Row k="Daily impact" v={IMPACT.find((i) => i.id === impact)?.label ?? '—'} />
               {!startedToday && <Row k="Trend" v={trend || '—'} />}
               {routine.length > 0 && <Row k="Routine changes" v={routine.join(', ')} />}
+              {visibleQuestions
+                .filter((q) => (Array.isArray(answers[q.id]) ? (answers[q.id] as string[]).length > 0 : !!answers[q.id]))
+                .map((q) => (
+                  <Row key={q.id} k={q.label.replace(/\?$/, '')} v={formatAnswer(answers[q.id])} />
+                ))}
+              {selfCheck.tests
+                .filter((t) => results[t.id] !== undefined)
+                .map((t) => (
+                  <Row key={t.id} k={t.name} v={formatResult(t.id, results[t.id])} />
+                ))}
             </dl>
 
             {highIntensityHint && (
@@ -379,7 +463,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
           </Button>
         ) : (
           <Button variant="primary" disabled={!canNext[step]} onClick={() => go(1)}>
-            Continue
+            {step === 'selftest' && Object.keys(results).length === 0 ? 'Skip' : 'Continue'}
           </Button>
         )}
       </div>

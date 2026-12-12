@@ -19,6 +19,12 @@ export interface ObservationNote {
   text: string
 }
 
+export interface SelfTestResult {
+  testId: string
+  value: string | number
+  at: string
+}
+
 export interface HealthObservation {
   id: string
   regionId: string
@@ -37,6 +43,10 @@ export interface HealthObservation {
   createdAt: string
   updatedAt: string
   notes: ObservationNote[]
+  /** Answers to the adaptive, region-specific questions. */
+  details?: Record<string, string | string[]>
+  /** Optional functional self-check results recorded with this entry. */
+  selfTests?: SelfTestResult[]
 }
 
 export interface FollowUp {
@@ -48,6 +58,7 @@ export interface FollowUp {
   progression?: Progression
   functionalImpact?: FunctionalImpact
   notes?: string
+  selfTests?: SelfTestResult[]
   status: 'scheduled' | 'completed' | 'skipped'
 }
 
