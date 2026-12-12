@@ -69,6 +69,8 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   const [answers, setAnswers] = useState<Answers>({})
   const [results, setResults] = useState<Record<string, string | number>>({})
   const wear = useWearables()
+  const [confirmed, setConfirmed] = useState<string[]>([])
+  const [editing, setEditing] = useState<string | null>(null)
 
   // Adaptive path: skip questions whose answers we already know.
   const startedToday = onset === 'today' || (onset === 'custom' && customDate === isoDate(now))
@@ -101,13 +103,57 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
     [...visibleQuestions, ...afterQuestions].map((q) => [q.id, answers[q.id]]).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : !!v)),
   )
   const detailFlags = answerFlags(regionId, sensation, shownAnswers)
+  const isDone = (q: Question) => {
+    const v = answers[q.id]
+    const has = Array.isArray(v) ? v.length > 0 : !!v
+    return has && (!q.multi || confirmed.includes(q.id))
+  }
+  const currentOf = (qs: Question[]) => qs.find((q) => q.id === editing) ?? qs.find((q) => !isDone(q))
+  const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
+  /** Demo helper: answer the current question at random and move on. */
+  const skipQuestion = (qs: Question[]) => {
+    const q = currentOf(qs)
+    if (!q) return false
+    const safe = q.options.filter((o) => !(q.flags ?? []).some((f) => (typeof f.match === 'string' ? f.match === o : f.match.test(o))))
+    const o = pick(safe.length ? safe : q.options)
+    setAnswers((a) => ({ ...a, [q.id]: q.multi ? [o] : o }))
+    if (q.multi) setConfirmed((c) => [...c, q.id])
+    setEditing(null)
+    return true
+  }
+  /** Demo helper: fill the current step at random and continue. */
+  const skipStep = () => {
+    if (step === 'details' || step === 'personal') {
+      if (!skipQuestion(step === 'details' ? visibleQuestions : afterQuestions)) go(1)
+      return
+    }
+    if (step === 'what') setSensation(pick(SENSATIONS.slice(0, 6)))
+    if (step === 'when') {
+      setOnset(pick(ONSET).id)
+      if (!prior.length) setPrevious(pick(['yes', 'no', 'unsure'] as YesNoUnsure[]))
+    }
+    if (step === 'intensity') {
+      setIntensity(2 + Math.floor(Math.random() * 6))
+      setFrequency(pick(['occasional', 'constant'] as Frequency[]))
+    }
+    if (step === 'impact') {
+      setImpact(pick(IMPACT).id)
+      setTrend(pick(['improving', 'unchanged', 'worsening'] as Trend[]))
+    }
+    if (step === 'context') {
+      setRoutine([pick(ROUTINE)])
+      setDiscussed(Math.random() < 0.3)
+    }
+    setTimeout(() => go(1), 0)
+  }
   const selfCheck = selfTestsFor({ regionId, sensation, intensity, impact, trend, answers })
   const showSelfTest = selfCheck.tests.length > 0 || (!!selfCheck.skipReason && !['chest', 'abdomen', 'head'].includes(regionId))
   const steps: Step[] = ['safety', 'what', 'details', 'when', 'intensity', 'impact', 'context', ...(afterQuestions.length ? (['personal'] as Step[]) : []), ...(showSelfTest ? (['selftest'] as Step[]) : []), 'review']
   const [step, setStep] = useState<Step>('safety')
   const idx = steps.indexOf(step)
   const go = (dir: 1 | -1) => setStep(steps[Math.min(steps.length - 1, Math.max(0, (idx < 0 ? steps.length - 1 : idx) + dir))])
-  const setAnswer = (id: string, v: string, multi?: boolean) =>
+  const setAnswer = (id: string, v: string, multi?: boolean) => {
+    if (!multi) setEditing(null)
     setAnswers((a) => {
       if (!multi) return { ...a, [id]: a[id] === v ? '' : v }
       const cur = Array.isArray(a[id]) ? (a[id] as string[]) : []
@@ -115,6 +161,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
       const next = cur.includes(v) ? cur.filter((x) => x !== v) : exclusive.test(v) ? [v] : [...cur.filter((x) => !exclusive.test(x)), v]
       return { ...a, [id]: next }
     })
+  }
 
   const highIntensityHint = intensity >= 8 && (frequency === 'constant' || trend === 'worsening' || impact === 'severe')
 
@@ -216,9 +263,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
             <span key={s} className={cx('h-1 flex-1 rounded-full transition-colors', i <= idx ? 'bg-teal-500' : 'bg-navy-100')} />
           ))}
         </div>
-        <span className="text-[12px] tabular-nums text-navy-400">
-          {idx + 1}/{steps.length}
-        </span>
+
       </div>
 
       <div key={step} className="animate-fade-up flex-1">
@@ -274,15 +319,14 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
 
         {step === 'details' && (
           <Q title={`About your ${region.name.toLowerCase()}`} sub="Questions adapt to your answers and history. Skip any you're unsure about.">
-            <QuestionList questions={visibleQuestions} ctx={ctx} answers={answers} onAnswer={setAnswer} />
+            <QuestionFlow questions={visibleQuestions} current={currentOf(visibleQuestions)} ctx={ctx} answers={answers} onAnswer={setAnswer} onNext={(id) => { setConfirmed((c) => [...c, id]); setEditing(null) }} onEdit={setEditing} onSkip={() => skipQuestion(visibleQuestions)} onFinish={() => go(1)} />
             <FlagNotes flags={detailFlags} />
-            <p className="mt-4 text-[12px] text-navy-400">{Object.keys(shownAnswers).length} answered</p>
           </Q>
         )}
 
         {step === 'personal' && (
           <Q title="A few more, just for you" sub="Based on how strong it is and how it's changing.">
-            <QuestionList questions={afterQuestions} ctx={ctx} answers={answers} onAnswer={setAnswer} />
+            <QuestionFlow questions={afterQuestions} current={currentOf(afterQuestions)} ctx={ctx} answers={answers} onAnswer={setAnswer} onNext={(id) => { setConfirmed((c) => [...c, id]); setEditing(null) }} onEdit={setEditing} onSkip={() => skipQuestion(afterQuestions)} onFinish={() => go(1)} />
             <FlagNotes flags={detailFlags} />
           </Q>
         )}
@@ -493,9 +537,16 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
             <Check size={16} /> Save observation
           </Button>
         ) : (
-          <Button variant="primary" disabled={!canNext[step]} onClick={() => go(1)}>
-            {step === 'selftest' && Object.keys(results).length === 0 ? 'Skip' : 'Continue'}
-          </Button>
+          <div className="flex items-center gap-2">
+            {!['selftest', 'details', 'personal'].includes(step) && (
+              <Button variant="ghost" onClick={skipStep} title="Demo: fills a random answer and moves on">
+                Skip <span className="text-[11px] font-normal text-navy-400">(demo)</span>
+              </Button>
+            )}
+            <Button variant="primary" disabled={!canNext[step]} onClick={() => go(1)}>
+              {step === 'selftest' && Object.keys(results).length === 0 ? 'Skip' : 'Continue'}
+            </Button>
+          </div>
         )}
       </div>
     </div>
@@ -577,32 +628,77 @@ function FlagNotes({ flags }: { flags: { level: 'urgent' | 'soon'; message: stri
   )
 }
 
-function QuestionList({ questions, ctx, answers, onAnswer }: { questions: Question[]; ctx: Ctx; answers: Answers; onAnswer: (id: string, v: string, multi?: boolean) => void }) {
+function QuestionFlow({
+  questions,
+  current,
+  ctx,
+  answers,
+  onAnswer,
+  onNext,
+  onEdit,
+  onSkip,
+  onFinish,
+}: {
+  questions: Question[]
+  current?: Question
+  ctx: Ctx
+  answers: Answers
+  onAnswer: (id: string, v: string, multi?: boolean) => void
+  onNext: (id: string) => void
+  onEdit: (id: string) => void
+  onSkip: () => void
+  onFinish: () => void
+}) {
+  const done = questions.filter((q) => q !== current && (Array.isArray(answers[q.id]) ? (answers[q.id] as string[]).length > 0 : !!answers[q.id]))
+  const why = current ? whyOf(current, ctx) : undefined
   return (
-    <div className="space-y-5">
-      {questions.map((q, i) => {
-        const why = whyOf(q, ctx)
-        const personal = typeof q.label === 'function'
-        return (
-          <div key={q.id} className={cx('animate-fade-up', why && 'border-l-2 pl-3', why && (personal ? 'border-amber-200' : 'border-teal-200'))}>
-            {LIFE_IDS.has(q.id) && !LIFE_IDS.has(questions[i - 1]?.id ?? '') && (
-              <p className="-mt-1 mb-4 border-t border-line pt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-navy-400">About you and your day-to-day</p>
-            )}
-            <p className="mb-2 text-[13px] font-medium text-navy-700">
-              {labelOf(q, ctx)}
-              {q.multi && <span className="ml-1 font-normal text-navy-400">(pick any)</span>}
-            </p>
-            {why && <p className="-mt-1 mb-2 text-[11.5px] text-navy-400">{why}</p>}
-            <div className="flex flex-wrap gap-2">
-              {q.options.map((o) => (
-                <Chip key={o} selected={q.multi ? Array.isArray(answers[q.id]) && (answers[q.id] as string[]).includes(o) : answers[q.id] === o} onClick={() => onAnswer(q.id, o, q.multi)}>
-                  {o}
-                </Chip>
-              ))}
-            </div>
+    <div>
+      {done.length > 0 && (
+        <ul className="mb-4 space-y-1">
+          {done.map((q) => (
+            <li key={q.id}>
+              <button onClick={() => onEdit(q.id)} className="flex w-full items-baseline gap-2 rounded-lg px-2 py-1 text-left text-[12.5px] hover:bg-canvas" title="Change this answer">
+                <span className="min-w-0 flex-1 truncate text-navy-400">{(q.short ?? labelOf(q, ctx)).replace(/\?$/, '')}</span>
+                <span className="shrink-0 font-medium text-navy-700">{formatAnswer(answers[q.id])}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {current ? (
+        <div key={current.id} className={cx('animate-fade-up rounded-[16px] border p-4', typeof current.label === 'function' ? 'border-amber-200 bg-amber-100/40' : 'border-line bg-surface')}>
+          {LIFE_IDS.has(current.id) && <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-400">About you</p>}
+          <p className="text-[15px] font-medium leading-snug text-navy-900">
+            {labelOf(current, ctx)}
+            {current.multi && <span className="ml-1 text-[12px] font-normal text-navy-400">(pick any)</span>}
+          </p>
+          {why && <p className="mt-1 text-[12px] text-navy-400">{why}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {current.options.map((o) => (
+              <Chip key={o} selected={current.multi ? Array.isArray(answers[current.id]) && (answers[current.id] as string[]).includes(o) : answers[current.id] === o} onClick={() => onAnswer(current.id, o, current.multi)}>
+                {o}
+              </Chip>
+            ))}
           </div>
-        )
-      })}
+          <div className="mt-4 flex items-center gap-2">
+            {current.multi && (
+              <Button size="sm" variant="primary" disabled={!(Array.isArray(answers[current.id]) && (answers[current.id] as string[]).length)} onClick={() => onNext(current.id)}>
+                Next
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={onSkip} title="Demo: picks a random answer">
+              Skip <span className="text-[11px] font-normal text-navy-400">(demo)</span>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="animate-fade-up rounded-[16px] border border-teal-200 bg-teal-50 p-4">
+          <p className="text-[14px] font-medium text-navy-900">That's everything we need here.</p>
+          <Button size="sm" variant="primary" className="mt-3" onClick={onFinish}>
+            Continue
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
