@@ -10,12 +10,12 @@ import type { ObservationStatus, Side } from '../lib/types'
 import { cx } from './ui'
 
 const COLORS = {
-  base: new THREE.Color('#ffffff'),
-  hover: new THREE.Color('#bfe6ea'),
-  selected: new THREE.Color('#0d7480'),
-  active: new THREE.Color('#f0a54a'),
-  improving: new THREE.Color('#36b5bb'),
-  resolved: new THREE.Color('#d6e5dc'),
+  base: new THREE.Color('#fbfcf8'),
+  hover: new THREE.Color('#dbe5d6'),
+  selected: new THREE.Color('#6d856a'),
+  active: new THREE.Color('#d9ad6a'),
+  improving: new THREE.Color('#9db599'),
+  resolved: new THREE.Color('#dfe6dc'),
 }
 
 type Part = { regionId: string; side: Side; geometry: THREE.BufferGeometry; position?: THREE.Vector3; scale?: THREE.Vector3; quaternion?: THREE.Quaternion }
@@ -129,11 +129,11 @@ export default function Body3D({ status, selected, onSelect, initialView = 'fron
     camera.position.set(Math.sin(initialView === 'back' ? Math.PI : 0) * dist, 1.0, Math.cos(initialView === 'back' ? Math.PI : 0) * dist)
 
     // Soft clinical lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xd9e2ec, 2.1))
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe6d8, 2.1))
     const key = new THREE.DirectionalLight(0xffffff, 1.9)
     key.position.set(2.5, 4, 3)
     scene.add(key)
-    const rim = new THREE.DirectionalLight(0xcfeff2, 1.1)
+    const rim = new THREE.DirectionalLight(0xe4ebdf, 1.1)
     rim.position.set(-3, 2.5, -3)
     scene.add(rim)
     const fill = new THREE.DirectionalLight(0xffffff, 0.5)
@@ -145,8 +145,8 @@ export default function Body3D({ status, selected, onSelect, initialView = 'fron
     sc.width = sc.height = 128
     const sctx = sc.getContext('2d')!
     const grad = sctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-    grad.addColorStop(0, 'rgba(15,27,45,0.22)')
-    grad.addColorStop(1, 'rgba(15,27,45,0)')
+    grad.addColorStop(0, 'rgba(50,68,61,0.2)')
+    grad.addColorStop(1, 'rgba(50,68,61,0)')
     sctx.fillStyle = grad
     sctx.fillRect(0, 0, 128, 128)
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }))
@@ -158,7 +158,7 @@ export default function Body3D({ status, selected, onSelect, initialView = 'fron
     const body = new THREE.Group()
     const meshes: THREE.Mesh[] = []
     for (const p of buildParts()) {
-      const mat = new THREE.MeshPhysicalMaterial({ color: COLORS.base.clone(), roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: new THREE.Color('#dff3f5'), emissive: new THREE.Color(0x000000) })
+      const mat = new THREE.MeshPhysicalMaterial({ color: COLORS.base.clone(), roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: new THREE.Color('#e4ebdf'), emissive: new THREE.Color(0x000000) })
       const m = new THREE.Mesh(p.geometry, mat)
       if (p.position) m.position.copy(p.position)
       if (p.scale) m.scale.copy(p.scale)
@@ -343,7 +343,7 @@ export default function Body3D({ status, selected, onSelect, initialView = 'fron
           {hover.label}
         </div>
       )}
-      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-white/90 p-1 shadow-soft backdrop-blur">
+      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-surface p-1">
         {PRESETS.map((p) => (
           <button key={p.id} onClick={() => api.current?.goTo(p.azimuth)} className="rounded-full px-3 py-1 text-[12px] font-medium text-navy-500 transition-colors hover:bg-canvas hover:text-navy-900">
             {p.label}
@@ -354,7 +354,7 @@ export default function Body3D({ status, selected, onSelect, initialView = 'fron
         </button>
       </div>
       {hint && (
-        <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-3 py-1 text-[12px] text-navy-500 shadow-soft">
+        <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-navy-500">
           Drag to rotate · click a body part
         </div>
       )}

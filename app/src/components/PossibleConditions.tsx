@@ -8,7 +8,7 @@ export function PossibleConditionsCard({ observation, compact }: { observation: 
   const r = possibleConditions(observation)
   if (!r.items.length && !r.withheldReason) return null
   return (
-    <div className={cx('rounded-2xl border border-line bg-surface', compact ? 'p-4' : 'p-5')}>
+    <div className={cx('rounded-[22px] border border-line bg-surface', compact ? 'p-4' : 'p-5')}>
       <div className="flex items-center gap-2 text-navy-700">
         <BookOpen size={16} />
         <p className="text-[12px] font-semibold uppercase tracking-[0.08em]">Possible conditions to discuss</p>

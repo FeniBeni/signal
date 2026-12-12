@@ -4,42 +4,46 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Clinical white: white surfaces, cool hairlines, one teal accent */
-  --color-canvas: #f4f6f9;
-  --color-surface: #ffffff;
-  --color-line: #e8ecf1;
-  --color-line-strong: #d5dbe3;
+  /* Sauge organique */
+  --color-page: #f0f3eb;
+  --color-canvas: #e4ebdf; /* soft accent background */
+  --color-surface: #fbfcf8;
+  --color-line: #dce4da;
+  --color-line-strong: #c9d4c6;
 
-  --color-navy-950: #0a1424;
-  --color-navy-900: #0f1b2d;
-  --color-navy-700: #2a374d;
-  --color-navy-500: #5b6779;
-  --color-navy-400: #7f8a9b;
-  --color-navy-300: #a9b2c0;
-  --color-navy-100: #eef1f5;
+  /* "navy" tokens now carry the green-grey ink scale */
+  --color-navy-950: #26352f;
+  --color-navy-900: #32443d;
+  --color-navy-700: #4a5b54;
+  --color-navy-500: #6f7d75;
+  --color-navy-400: #829088;
+  --color-navy-300: #a9b4ad;
+  --color-navy-100: #e9eee5;
 
-  --color-teal-700: #0a5c66;
-  --color-teal-600: #0d7480;
-  --color-teal-500: #1a98a3;
-  --color-teal-200: #bfe6ea;
-  --color-teal-100: #e4f4f6;
-  --color-teal-50: #f3fafb;
+  /* "teal" tokens now carry the sage accent scale */
+  --color-teal-700: #576e55;
+  --color-teal-600: #6d856a;
+  --color-teal-500: #869d83;
+  --color-teal-200: #cad7c5;
+  --color-teal-100: #e4ebdf;
+  --color-teal-50: #eef2ea;
 
-  --color-sage-600: #5f7f6d;
-  --color-sage-400: #a2b8ab;
-  --color-sage-100: #eef3f0;
+  --color-sage-600: #6b7d72;
+  --color-sage-400: #b3c1b6;
+  --color-sage-100: #eef1ec;
 
-  --color-amber-600: #b26b12;
-  --color-amber-500: #e39a33;
-  --color-amber-200: #f6dcb3;
-  --color-amber-100: #fdf4e6;
+  --color-amber-600: #9a6a2a;
+  --color-amber-500: #c99a52;
+  --color-amber-200: #ecdcbf;
+  --color-amber-100: #f7f0e3;
 
-  --color-alert-700: #9b2c25;
-  --color-alert-600: #c0392f;
-  --color-alert-100: #fcebe9;
+  --color-alert-700: #8f3a2f;
+  --color-alert-600: #a94b3e;
+  --color-alert-100: #f6e8e4;
 
-  --shadow-soft: 0 1px 2px rgb(15 27 45 / 0.03);
-  --shadow-lift: 0 4px 12px rgb(15 27 45 / 0.06), 0 24px 48px rgb(15 27 45 / 0.1);
+  --radius-card: 22px;
+  --shadow-soft: 0 1px 2px rgb(50 68 61 / 0.04);
+  --shadow-lift: 0 6px 16px rgb(50 68 61 / 0.08), 0 24px 48px rgb(50 68 61 / 0.12);
 }
 
 html,
@@ -49,7 +53,7 @@ body,
 }
 
 body {
-  background: #ffffff;
+  background: var(--color-page);
   color: var(--color-navy-900);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -126,4 +130,16 @@ input[type='range'] {
 }
 .print-only {
   display: none;
+}
+
+/* Élias sits above the mobile tab bar (position only; his own styles are untouched). */
+@media (max-width: 1023px) {
+  html body .elias {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  .elias {
+    display: none !important;
+  }
 }

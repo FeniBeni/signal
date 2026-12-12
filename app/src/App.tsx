@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { AssistantWidget } from './features/assistant/AssistantWidget'
 import { StoreProvider } from './lib/store'
 import { BodyMapPage } from './pages/BodyMapPage'
 import { FollowUps } from './pages/FollowUps'
@@ -36,6 +37,7 @@ export default function App() {
           </Routes>
         </Layout>
       </HashRouter>
+      <AssistantWidget />
     </StoreProvider>
   )
 }

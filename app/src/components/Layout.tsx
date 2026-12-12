@@ -1,6 +1,6 @@
-import { Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
+import { Home, LineChart, HeartPulse, UserRound, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { formatWeekday, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { SAFETY_LINE } from '../lib/safety'
@@ -8,23 +8,30 @@ import { useStore } from '../lib/store'
 import { cx } from './ui'
 
 export const NAV = [
-  { to: '/', label: 'Overview', icon: LayoutGrid },
-  { to: '/body', label: 'Body Map', icon: PersonStanding },
-  { to: '/timeline', label: 'Health Timeline', icon: Clock },
-  { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
-  { to: '/preventive', label: 'Preventive Care', icon: ShieldCheck },
-  { to: '/reports', label: 'Reports', icon: FileText },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
+  { to: '/', label: 'Accueil', icon: LayoutGrid },
+  { to: '/body', label: 'Carte du corps', icon: PersonStanding },
+  { to: '/timeline', label: 'Données', icon: Clock },
+  { to: '/follow-ups', label: 'Suivis', icon: CalendarClock },
+  { to: '/preventive', label: 'Prévention', icon: ShieldCheck },
+  { to: '/reports', label: 'Rapports', icon: FileText },
+  { to: '/settings', label: 'Profil', icon: SettingsIcon },
+]
+
+/** Mobile tab bar: four tabs, each covering related pages. */
+const TABS = [
+  { to: '/', label: 'Accueil', icon: Home, match: ['/'] },
+  { to: '/timeline', label: 'Données', icon: LineChart, match: ['/timeline', '/reports'] },
+  { to: '/body', label: 'Suivi', icon: HeartPulse, match: ['/body', '/follow-ups'] },
+  { to: '/settings', label: 'Profil', icon: UserRound, match: ['/settings', '/preventive'] },
 ]
 
 export function Logo({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center gap-2.5', className)}>
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden>
-        <rect width="28" height="28" rx="8" fill="#0d7480" />
-        <path d="M5 15h4l2.5-6 4 11 2.5-5H23" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="text-[15px] font-semibold tracking-[0.14em] text-navy-900">SIGNAL</span>
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-[12px] font-bold tracking-[0.02em] text-white" aria-hidden>
+        HS
+      </span>
+      <span className="text-[13px] font-extrabold tracking-[0.14em] text-navy-900">HEALTHCARE SIGNAL</span>
     </div>
   )
 }
@@ -106,30 +113,10 @@ function Notifications() {
   )
 }
 
-function MobileMenu() {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="relative lg:hidden">
-      <button onClick={() => setOpen((o) => !o)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-navy-700" aria-label="Open menu" aria-expanded={open}>
-        <Menu size={16} />
-      </button>
-      {open && (
-        <nav className="animate-fade-up absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-lift" aria-label="All sections">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)} className={({ isActive }) => cx('flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium', isActive ? 'bg-canvas text-navy-900' : 'text-navy-500')}>
-              <Icon size={16} /> {label}
-            </NavLink>
-          ))}
-        </nav>
-      )}
-    </div>
-  )
-}
-
 function Toasts() {
   const { toasts, dismissToast } = useStore()
   return (
-    <div className="no-print pointer-events-none fixed bottom-20 right-4 z-[60] flex w-80 flex-col gap-2 lg:bottom-6" aria-live="polite">
+    <div className="no-print pointer-events-none fixed left-1/2 top-16 z-[70] flex w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 lg:left-auto lg:right-6 lg:top-20 lg:translate-x-0" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl bg-navy-900 p-3.5 text-white shadow-lift">
           <div className="flex-1">
@@ -147,11 +134,12 @@ function Toasts() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { state } = useStore()
+  const { pathname } = useLocation()
   const due = useDueFollowUps()
   return (
     <div className="min-h-screen lg:pl-64">
       {/* Sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-page px-4 py-6 lg:flex">
         <Logo className="px-2" />
         <nav className="mt-8 flex flex-col gap-0.5" aria-label="Main">
           {NAV.map(({ to, label, icon: Icon }) => (
@@ -161,8 +149,8 @@ export function Layout({ children }: { children: ReactNode }) {
               end={to === '/'}
               className={({ isActive }) =>
                 cx(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors',
-                  isActive ? 'bg-teal-50 text-teal-700' : 'text-navy-500 hover:bg-canvas hover:text-navy-900',
+                  'flex min-h-[44px] items-center gap-3 rounded-[14px] px-3 py-2 text-[14px] font-medium transition-colors',
+                  isActive ? 'bg-canvas text-teal-700' : 'text-navy-500 hover:bg-surface hover:text-navy-900',
                 )
               }
             >
@@ -174,9 +162,9 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto space-y-3">
           {state.isDemo && (
-            <div className="rounded-xl bg-canvas p-3 text-[12px] text-navy-500">
-              <p className="font-semibold text-navy-700">Fictional demo data</p>
-              <p className="mt-0.5">"Alex", 45, is a synthetic profile. No real health records are used.</p>
+            <div className="rounded-[16px] bg-canvas p-3 text-[12px] text-navy-500">
+              <p className="font-semibold text-navy-700">Données fictives</p>
+              <p className="mt-0.5">« Alex », 45 ans, est un profil de démonstration. Aucune donnée de santé réelle.</p>
             </div>
           )}
           <p className="px-1 text-[11px] leading-relaxed text-navy-400">{SAFETY_LINE}</p>
@@ -184,38 +172,34 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Top bar */}
-      <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-white/85 px-4 py-3 backdrop-blur-md sm:px-8">
+      <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 bg-page/95 px-5 py-3 backdrop-blur-md sm:px-8 lg:border-b lg:border-line">
         <Logo className="lg:hidden" />
         <div className="hidden lg:block" />
         <div className="flex items-center gap-2">
-          <ClockControl />
+          <div className="hidden sm:block">
+            <ClockControl />
+          </div>
           <Notifications />
-          <MobileMenu />
+          <NavLink to="/settings" className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-[15px] font-semibold text-teal-700 lg:hidden" aria-label="Profil">
+            {(state.profile.displayName || 'A').charAt(0).toUpperCase()}
+          </NavLink>
         </div>
       </div>
 
-      {state.isDemo && (
-        <div className="no-print border-b border-line bg-canvas px-4 py-1.5 text-center text-[12px] text-navy-500 lg:hidden">
-          Fictional demo data — no real health records
-        </div>
-      )}
+      <main className="mx-auto max-w-[1360px] px-5 pb-32 pt-4 sm:px-8 lg:pb-12 lg:pt-8">{children}</main>
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-8">{children}</main>
-
-      {/* Mobile nav */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
-        {NAV.filter((n) => ['/', '/body', '/timeline', '/follow-ups', '/reports'].includes(n.to)).map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium', isActive ? 'text-teal-700' : 'text-navy-400')}
-          >
-            <Icon size={20} strokeWidth={1.8} />
-            {label.replace('Health ', '')}
-            {to === '/follow-ups' && due.length > 0 && <span className="absolute right-[28%] top-1.5 h-2 w-2 rounded-full bg-amber-500" />}
-          </NavLink>
-        ))}
+      {/* Mobile tab bar */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navigation principale">
+        {TABS.map(({ to, label, icon: Icon, match }) => {
+          const active = match.includes(pathname)
+          return (
+            <NavLink key={to} to={to} aria-current={active ? 'page' : undefined} className={cx('relative flex min-h-[64px] flex-col items-center justify-center gap-1 text-[12px] font-medium', active ? 'text-teal-600' : 'text-navy-400')}>
+              <Icon size={22} strokeWidth={active ? 2 : 1.7} />
+              {label}
+              {to === '/body' && due.length > 0 && <span className="absolute right-[30%] top-3 h-2 w-2 rounded-full bg-amber-500" aria-label={`${due.length} suivi à faire`} />}
+            </NavLink>
+          )
+        })}
       </nav>
       <Toasts />
     </div>

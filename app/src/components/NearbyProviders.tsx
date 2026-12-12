@@ -57,7 +57,7 @@ export function NearbyProviders({ type, label, observation, limit = 3 }: { type:
               setEditingCity(false)
             }}
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            className="w-32 rounded-md border border-line bg-white px-2 py-1 text-[12px] focus:border-teal-500 focus:outline-none"
+            className="w-32 rounded-md border border-line bg-surface px-2 py-1 text-[12px] focus:border-teal-500 focus:outline-none"
             aria-label="Your city"
           />
         ) : (
@@ -71,7 +71,7 @@ export function NearbyProviders({ type, label, observation, limit = 3 }: { type:
       {booked.length > 0 && (
         <div className="mt-3 space-y-2">
           {booked.map((a) => (
-            <div key={a.id} className="flex items-start gap-2.5 rounded-xl bg-white p-3 ring-1 ring-teal-200">
+            <div key={a.id} className="flex items-start gap-2.5 rounded-xl bg-surface p-3 ring-1 ring-teal-200">
               <CalendarCheck2 size={17} className="mt-0.5 shrink-0 text-teal-600" />
               <div className="min-w-0 flex-1 text-[13px]">
                 <p className="font-medium text-navy-900">
@@ -94,7 +94,7 @@ export function NearbyProviders({ type, label, observation, limit = 3 }: { type:
         {list.map((p) => {
           const slots = slotsFor(p, now)
           return (
-            <li key={p.id} className="rounded-xl bg-white p-3 ring-1 ring-line">
+            <li key={p.id} className="rounded-xl bg-surface p-3 ring-1 ring-line">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[14px] font-medium text-navy-900">
@@ -149,10 +149,10 @@ export function NearbyProviders({ type, label, observation, limit = 3 }: { type:
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     placeholder={`Reason: recurring ${regionPhrase(observation.regionId)} discomfort`}
-                    className="mt-2 w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] focus:border-teal-500 focus:outline-none"
+                    className="mt-2 w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] focus:border-teal-500 focus:outline-none"
                   />
                   <label className="mt-2 flex items-center gap-2 text-[12px] text-navy-700">
-                    <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="accent-[#0d7480]" />
+                    <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="accent-[#6d856a]" />
                     Share my SIGNAL consultation report with this practitioner
                   </label>
                   <Button variant="primary" size="sm" className="mt-3 w-full" onClick={confirm}>

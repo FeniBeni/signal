@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { addDays, DAY } from './dates'
 import { buildDemoState, buildEmptyState } from './seed'
 import type {
+  Measurement,
   Appointment,
   AppState,
   Consultation,
@@ -18,7 +19,7 @@ import type {
   SelfTestResult,
 } from './types'
 
-const STORAGE_KEY = 'signal.state.v2'
+const STORAGE_KEY = 'signal.state.v3'
 
 export const uid = (p = 'id') =>
   `${p}_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`
@@ -49,6 +50,8 @@ type Action =
   | { type: 'SET_QUESTIONS'; questions: string[] }
   | { type: 'SET_NAME'; name: string }
   | { type: 'SET_CITY'; city: string }
+  | { type: 'ADD_MEASUREMENTS'; measurements: Array<Omit<Measurement, 'id'>> }
+  | { type: 'SET_DEMO_SYNC_ERROR'; value: boolean }
   | { type: 'BOOK_APPOINTMENT'; appointment: Omit<Appointment, 'id' | 'status' | 'demo'> }
   | { type: 'CANCEL_APPOINTMENT'; id: string }
   | { type: 'ADVANCE_CLOCK'; days: number }
@@ -166,6 +169,10 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, reportQuestions: action.questions }
     case 'SET_NAME':
       return { ...state, profile: { ...state.profile, displayName: action.name } }
+    case 'ADD_MEASUREMENTS':
+      return { ...state, measurements: [...(state.measurements ?? []), ...action.measurements.map((m) => ({ ...m, id: uid('m') }))] }
+    case 'SET_DEMO_SYNC_ERROR':
+      return { ...state, demoSyncError: action.value }
     case 'SET_CITY':
       return { ...state, profile: { ...state.profile, city: action.city } }
     case 'BOOK_APPOINTMENT': {

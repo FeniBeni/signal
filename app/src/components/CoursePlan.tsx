@@ -27,7 +27,7 @@ export function CoursePlan({ plan, now, followUps, compact }: { plan: RecoveryPl
   const checkins = followUps ? upcoming.map((f) => ({ kind: f.kind ?? 'manual', date: new Date(f.scheduledAt) })) : plan.checkpoints
 
   return (
-    <div className={cx('rounded-2xl border border-line bg-white', compact ? 'p-4' : 'p-5')}>
+    <div className={cx('rounded-[22px] border border-line bg-surface', compact ? 'p-4' : 'p-5')}>
       <div className="flex items-center gap-2 text-navy-700">
         <Route size={16} />
         <p className="text-[12px] font-semibold uppercase tracking-[0.08em]">Expected course & check-ins</p>
@@ -37,7 +37,7 @@ export function CoursePlan({ plan, now, followUps, compact }: { plan: RecoveryPl
 
       {/* timeline */}
       <div className="relative mb-2 mt-9 h-2">
-        <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-200 via-teal-100 to-sage-100" />
+        <div className="absolute inset-0 rounded-full bg-canvas" />
         {plan.milestones.map((m) => (
           <div key={m.kind} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: pct(m.day) }}>
             <span className={cx('block h-3.5 w-3.5 rounded-full border-2 border-white', m.kind === 'review' ? 'bg-alert-600' : m.kind === 'peak' ? 'bg-amber-500' : m.kind === 'improving' ? 'bg-teal-500' : 'bg-sage-400')} />

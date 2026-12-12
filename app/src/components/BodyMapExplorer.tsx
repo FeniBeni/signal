@@ -169,7 +169,7 @@ export function BodyMapExplorer({ variant, initialRegion = null, initialView = '
       <Card className="overflow-hidden">
         <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Map stage */}
-          <div className="relative bg-[radial-gradient(ellipse_at_50%_45%,#ffffff_0%,#f3f7fa_55%,#eaf0f5_100%)] p-4 sm:p-6">
+          <div className="relative bg-surface p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               {variant === 'page' && mode === 'map' && !use3D ? (
                 <div className="flex rounded-lg bg-canvas p-1 ring-1 ring-line">

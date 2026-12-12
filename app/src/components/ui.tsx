@@ -32,7 +32,7 @@ export function Button({
 }
 
 export function Card({ className, children, as: As = 'section' }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' }) {
-  return <As className={cx('rounded-2xl border border-line bg-surface', className)}>{children}</As>
+  return <As className={cx('rounded-[22px] border border-line bg-surface', className)}>{children}</As>
 }
 
 export function SectionTitle({ title, subtitle, action, eyebrow }: { title: string; subtitle?: ReactNode; action?: ReactNode; eyebrow?: string }) {
@@ -61,9 +61,9 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 
 export const STATUS_META: Record<ObservationStatus, { label: string; dot: string; chip: string; fill: string; stroke: string }> = {
-  active: { label: 'Active', dot: 'bg-amber-500', chip: 'bg-amber-100 text-amber-600', fill: '#f0a54a', stroke: '#c9821f' },
-  improving: { label: 'Improving', dot: 'bg-teal-500', chip: 'bg-teal-100 text-teal-700', fill: '#36b5bb', stroke: '#0d7480' },
-  resolved: { label: 'Resolved', dot: 'bg-sage-400', chip: 'bg-sage-100 text-sage-600', fill: '#c3d3ca', stroke: '#8ea596' },
+  active: { label: 'Active', dot: 'bg-amber-500', chip: 'bg-amber-100 text-amber-600', fill: '#d9ad6a', stroke: '#a97c37' },
+  improving: { label: 'Improving', dot: 'bg-teal-500', chip: 'bg-teal-100 text-teal-700', fill: '#9db599', stroke: '#6d856a' },
+  resolved: { label: 'Resolved', dot: 'bg-sage-400', chip: 'bg-sage-100 text-sage-600', fill: '#d5ddd3', stroke: '#a9b4ad' },
 }
 
 export function StatusPill({ status }: { status: ObservationStatus }) {
@@ -83,7 +83,7 @@ export function Chip({ selected, onClick, children, className }: { selected?: bo
       aria-pressed={selected}
       onClick={onClick}
       className={cx(
-        'rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
+        'rounded-full border px-3.5 py-2 text-[13px] font-medium transition-colors',
         selected ? 'border-teal-600 bg-teal-600 text-white' : 'border-line bg-surface text-navy-700 hover:border-line-strong',
         className,
       )}

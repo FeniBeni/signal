@@ -47,3 +47,6 @@ src/
 - Data lives in the browser (localStorage). Supabase schema with RLS is ready in `supabase/migrations`; wiring the store to it is the next backend step.
 - The urgent-symptom list in `lib/safety.ts` is a **placeholder that has not been reviewed by a clinician**.
 - The summary engine is rule-based for reliability; `supabase/functions/summarize` is the LLM scaffold behind the same contract.
+
+## Élias
+`src/features/assistant/` holds Élias, the 3D companion (bottom-right). Copied as-is from the team package; see its README.
