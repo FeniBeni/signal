@@ -75,7 +75,7 @@ export function PreventiveCare() {
         )
       })()}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="p-5 sm:p-6">
           <SectionTitle title="Calendar" subtitle={`${planned.length} planned`} />
           <div className="mt-5 space-y-6">

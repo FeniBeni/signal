@@ -1,14 +1,13 @@
-import { ArrowRight, CalendarClock, ShieldCheck } from 'lucide-react'
+import { ArrowRight, CalendarClock, Plus, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BodyMapExplorer } from '../components/BodyMapExplorer'
 import { FunctionalCheckinModal } from '../components/FunctionalCheckinModal'
 import { FunctionalDashboard } from '../components/FunctionalDashboard'
 import { useDueFollowUps } from '../components/Layout'
 import { FollowUpResponse, ObservationDetail, ObservationRow } from '../components/Observation'
 import { SummaryCard } from '../components/SummaryCard'
-import { HomeDashboard } from '../components/HomeDashboard'
-import { Button, Card, SectionTitle } from '../components/ui'
+import { Button, Card, Empty, SectionTitle } from '../components/ui'
 import { daysBetween, formatShort, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { useStore } from '../lib/store'
@@ -16,10 +15,13 @@ import type { FollowUp, HealthObservation } from '../lib/types'
 
 export function Overview() {
   const { state, now } = useStore()
+  const navigate = useNavigate()
   const due = useDueFollowUps()
   const [checkin, setCheckin] = useState(false)
   const [respond, setRespond] = useState<FollowUp | null>(null)
   const [detail, setDetail] = useState<HealthObservation | null>(null)
+  const hour = now.getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const open = state.observations.filter((o) => o.status !== 'resolved').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const upcoming = state.preventive
     .filter((p) => p.status === 'planned' && daysBetween(now, p.scheduledDate) >= 0)
@@ -28,10 +30,37 @@ export function Overview() {
   const nextAppt = (state.appointments ?? []).filter((a) => a.status === 'booked' && new Date(a.start) >= now).sort((a, b) => a.start.localeCompare(b.start))[0]
 
   return (
-    <div>
-      <div className="lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <HomeDashboard />
-        <div className="hidden lg:block">
+    <div className="space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[13px] text-navy-500">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">
+            {greeting}
+            {state.profile.displayName ? `, ${state.profile.displayName}` : ''}.
+          </h1>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={() => setCheckin(true)}>Functional check-in</Button>
+          <Button variant="primary" onClick={() => navigate('/body')}>
+            <Plus size={16} /> New observation
+          </Button>
+        </div>
+      </header>
+
+      {state.observations.length === 0 && (
+        <Card className="p-6">
+          <Empty
+            title="Your health memory starts here"
+            body="Record your first observation from the body map, or load the fictional demo profile from Settings."
+            action={
+              <Button variant="primary" onClick={() => navigate('/body')}>
+                Open body map
+              </Button>
+            }
+          />
+        </Card>
+      )}
+
       <BodyMapExplorer
         variant="hero"
         idleExtra={
@@ -51,13 +80,10 @@ export function Overview() {
           )
         }
       />
-        </div>
-      </div>
 
-      <div className="mt-8 hidden space-y-6 lg:block">
       <SummaryCard />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <FunctionalDashboard onCheckin={() => setCheckin(true)} />
         <div className="space-y-6">
           <Card className="p-5">
@@ -108,8 +134,6 @@ export function Overview() {
             </Link>
           </Card>
         </div>
-      </div>
-
       </div>
 
       <FunctionalCheckinModal open={checkin} onClose={() => setCheckin(false)} />

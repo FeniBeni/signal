@@ -1,7 +1,6 @@
 // FICTIONAL demo data for "Alex", a 45-year-old office worker.
 // Every record here is synthetic and must be labelled as such in the UI.
 import { addDays, isoDate, startOfDay } from './dates'
-import { demoMeasurements } from './measurements'
 import type { AppState, FollowUp, FunctionalCheckin, HealthObservation } from './types'
 
 let n = 0
@@ -109,7 +108,6 @@ export function buildDemoState(today = new Date()): AppState {
     consultations: [
       { id: id('con'), date: day(-30), professional: 'General practitioner', observationIds: [head.id], notes: 'Discussed end-of-day headaches.' },
     ],
-    measurements: demoMeasurements(today),
     reportQuestions: [
       'What could be contributing to my recurring lower-back discomfort?',
       'Are there movements or habits I should change at my desk?',

@@ -2,9 +2,6 @@ import { CheckCircle2, CircleDot, ClipboardList, ShieldCheck, Stethoscope } from
 import { useMemo, useState, type ReactNode } from 'react'
 import { ObservationDetail, observationTitle, PROGRESSION_LABEL } from '../components/Observation'
 import { TrendChart } from '../components/TrendChart'
-import { MeasuresPanel } from '../components/MeasuresPanel'
-import { FunctionalDashboard } from '../components/FunctionalDashboard'
-import { FunctionalCheckinModal } from '../components/FunctionalCheckinModal'
 import { Card, cx, Empty, inputCls, IntensityBadge, PageHeader, SectionTitle } from '../components/ui'
 import { daysBetween, formatDate, formatMonth } from '../lib/dates'
 import { dataPointsForRegion } from '../lib/insights'
@@ -31,7 +28,6 @@ export function Timeline() {
   const [region, setRegion] = useState('all')
   const [period, setPeriod] = useState<Period>('month')
   const [detail, setDetail] = useState<HealthObservation | null>(null)
-  const [checkin, setCheckin] = useState(false)
 
   const events = useMemo(() => {
     const ev: Event[] = []
@@ -105,13 +101,7 @@ export function Timeline() {
 
   return (
     <div>
-      <PageHeader title="Données" subtitle="Vos mesures, votre forme au quotidien et l’historique de tout ce que vous avez enregistré." />
-
-      <div className="mb-6 grid gap-6 xl:grid-cols-2">
-        <MeasuresPanel />
-        <FunctionalDashboard onCheckin={() => setCheckin(true)} />
-      </div>
-      <FunctionalCheckinModal open={checkin} onClose={() => setCheckin(false)} />
+      <PageHeader title="Health Timeline" subtitle="Everything you've recorded, in order. Your personal health memory." />
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <select className={cx(inputCls, 'sm:w-56')} value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Filter by body region">
@@ -131,7 +121,7 @@ export function Timeline() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           <Card className="p-5 sm:p-6">
             <SectionTitle title="Reported discomfort" subtitle="Filled dots are new observations, hollow dots are follow-ups." />

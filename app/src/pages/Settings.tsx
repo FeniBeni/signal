@@ -1,5 +1,4 @@
-import { ChevronRight, Database, Download, FlaskConical, Trash2, Upload } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Database, Download, FlaskConical, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button, Card, Field, inputCls, Modal, PageHeader, SectionTitle } from '../components/ui'
 import { SAFETY_LINE } from '../lib/safety'
@@ -34,23 +33,8 @@ export function Settings() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Profil" subtitle="Vos informations, vos données et les réglages de démonstration." />
+      <PageHeader title="Settings" subtitle="Your data stays on this device in the prototype." />
       <div className="space-y-6">
-        <nav className="grid gap-2 sm:grid-cols-3 lg:hidden" aria-label="Autres sections">
-          {[
-            { to: '/follow-ups', label: 'Suivis', sub: 'Check-ins à venir et passés' },
-            { to: '/preventive', label: 'Prévention', sub: 'Rendez-vous et dépistages' },
-            { to: '/reports', label: 'Rapports', sub: 'Résumé pour votre médecin' },
-          ].map((l) => (
-            <Link key={l.to} to={l.to} className="flex min-h-[64px] items-center justify-between rounded-[18px] border border-line bg-surface px-4 py-3">
-              <span>
-                <span className="block text-[15px] font-semibold text-navy-900">{l.label}</span>
-                <span className="block text-[12px] text-navy-400">{l.sub}</span>
-              </span>
-              <ChevronRight size={18} className="text-navy-300" />
-            </Link>
-          ))}
-        </nav>
         <Card className="p-5 sm:p-6">
           <SectionTitle title="Profile" />
           <div className="mt-4 max-w-sm">
@@ -95,13 +79,6 @@ export function Settings() {
             <Button onClick={() => dispatch({ type: 'RESET_CLOCK' })} disabled={state.clockOffsetDays === 0}>
               Reset simulated time
             </Button>
-            <Button onClick={() => dispatch({ type: 'ADVANCE_CLOCK', days: 1 })}>Simulate +1 day</Button>
-          </div>
-          <label className="mt-4 flex min-h-[44px] items-center gap-3 text-[14px] text-navy-700">
-            <input type="checkbox" className="h-5 w-5 accent-[#6d856a]" checked={!!state.demoSyncError} onChange={(e) => dispatch({ type: 'SET_DEMO_SYNC_ERROR', value: e.target.checked })} />
-            Simulate a sync error on the home screen (shows the error state)
-          </label>
-          <div className="hidden">
           </div>
         </Card>
 

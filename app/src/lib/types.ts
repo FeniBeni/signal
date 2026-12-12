@@ -109,19 +109,6 @@ export interface Appointment {
   demo: true
 }
 
-export type MeasurementType = 'heart_rate' | 'blood_pressure' | 'sleep'
-
-export interface Measurement {
-  id: string
-  type: MeasurementType
-  /** bpm, systolic mmHg, or sleep minutes */
-  value: number
-  /** diastolic mmHg for blood pressure */
-  value2?: number
-  at: string
-  source: 'manual' | 'device'
-}
-
 export interface AppState {
   version: 1
   profile: { displayName: string; city?: string }
@@ -135,7 +122,4 @@ export interface AppState {
   consultations: Consultation[]
   reportQuestions: string[]
   appointments?: Appointment[]
-  measurements?: Measurement[]
-  /** Demo switch: make the next device sync fail, to show the error state. */
-  demoSyncError?: boolean
 }

@@ -1,6 +1,6 @@
-import { Home, LineChart, HeartPulse, UserRound, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
+import { Menu, Bell, CalendarClock, FileText, LayoutGrid, Settings as SettingsIcon, ShieldCheck, Clock, PersonStanding, FastForward, RotateCcw, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { formatWeekday, relativeDays } from '../lib/dates'
 import { regionPhrase } from '../lib/regions'
 import { SAFETY_LINE } from '../lib/safety'
@@ -8,30 +8,23 @@ import { useStore } from '../lib/store'
 import { cx } from './ui'
 
 export const NAV = [
-  { to: '/', label: 'Accueil', icon: LayoutGrid },
-  { to: '/body', label: 'Carte du corps', icon: PersonStanding },
-  { to: '/timeline', label: 'Données', icon: Clock },
-  { to: '/follow-ups', label: 'Suivis', icon: CalendarClock },
-  { to: '/preventive', label: 'Prévention', icon: ShieldCheck },
-  { to: '/reports', label: 'Rapports', icon: FileText },
-  { to: '/settings', label: 'Profil', icon: SettingsIcon },
-]
-
-/** Mobile tab bar: four tabs, each covering related pages. */
-const TABS = [
-  { to: '/', label: 'Accueil', icon: Home, match: ['/'] },
-  { to: '/timeline', label: 'Données', icon: LineChart, match: ['/timeline', '/reports'] },
-  { to: '/body', label: 'Suivi', icon: HeartPulse, match: ['/body', '/follow-ups'] },
-  { to: '/settings', label: 'Profil', icon: UserRound, match: ['/settings', '/preventive'] },
+  { to: '/', label: 'Overview', icon: LayoutGrid },
+  { to: '/body', label: 'Body Map', icon: PersonStanding },
+  { to: '/timeline', label: 'Health Timeline', icon: Clock },
+  { to: '/follow-ups', label: 'Follow-Ups', icon: CalendarClock },
+  { to: '/preventive', label: 'Preventive Care', icon: ShieldCheck },
+  { to: '/reports', label: 'Reports', icon: FileText },
+  { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ]
 
 export function Logo({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center gap-2.5', className)}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-[12px] font-bold tracking-[0.02em] text-white" aria-hidden>
-        HS
-      </span>
-      <span className="text-[13px] font-extrabold tracking-[0.14em] text-navy-900">HEALTHCARE SIGNAL</span>
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden>
+        <circle cx="16" cy="16" r="16" fill="#6d856a" />
+        <path d="M7 17h4l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fbfcf8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="text-[15px] font-extrabold tracking-[0.16em] text-navy-900">SIGNAL</span>
     </div>
   )
 }
@@ -113,6 +106,26 @@ function Notifications() {
   )
 }
 
+function MobileMenu() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative lg:hidden">
+      <button onClick={() => setOpen((o) => !o)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-navy-700" aria-label="Open menu" aria-expanded={open}>
+        <Menu size={16} />
+      </button>
+      {open && (
+        <nav className="animate-fade-up absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-lift" aria-label="All sections">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)} className={({ isActive }) => cx('flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium', isActive ? 'bg-canvas text-navy-900' : 'text-navy-500')}>
+              <Icon size={16} /> {label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </div>
+  )
+}
+
 function Toasts() {
   const { toasts, dismissToast } = useStore()
   return (
@@ -134,7 +147,6 @@ function Toasts() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { state } = useStore()
-  const { pathname } = useLocation()
   const due = useDueFollowUps()
   return (
     <div className="min-h-screen lg:pl-64">
@@ -163,8 +175,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="mt-auto space-y-3">
           {state.isDemo && (
             <div className="rounded-[16px] bg-canvas p-3 text-[12px] text-navy-500">
-              <p className="font-semibold text-navy-700">Données fictives</p>
-              <p className="mt-0.5">« Alex », 45 ans, est un profil de démonstration. Aucune donnée de santé réelle.</p>
+              <p className="font-semibold text-navy-700">Fictional demo data</p>
+              <p className="mt-0.5">"Alex", 45, is a synthetic profile. No real health records are used.</p>
             </div>
           )}
           <p className="px-1 text-[11px] leading-relaxed text-navy-400">{SAFETY_LINE}</p>
@@ -172,34 +184,38 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Top bar */}
-      <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 bg-page/95 px-5 py-3 backdrop-blur-md sm:px-8 lg:border-b lg:border-line">
+      <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur-md sm:px-8">
         <Logo className="lg:hidden" />
         <div className="hidden lg:block" />
         <div className="flex items-center gap-2">
-          <div className="hidden sm:block">
-            <ClockControl />
-          </div>
+          <ClockControl />
           <Notifications />
-          <NavLink to="/settings" className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-[15px] font-semibold text-teal-700 lg:hidden" aria-label="Profil">
-            {(state.profile.displayName || 'A').charAt(0).toUpperCase()}
-          </NavLink>
+          <MobileMenu />
         </div>
       </div>
 
-      <main className="mx-auto max-w-[1360px] px-5 pb-32 pt-4 sm:px-8 lg:pb-12 lg:pt-8">{children}</main>
+      {state.isDemo && (
+        <div className="no-print border-b border-line bg-canvas px-4 py-1.5 text-center text-[12px] text-navy-500 lg:hidden">
+          Fictional demo data — no real health records
+        </div>
+      )}
 
-      {/* Mobile tab bar */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navigation principale">
-        {TABS.map(({ to, label, icon: Icon, match }) => {
-          const active = match.includes(pathname)
-          return (
-            <NavLink key={to} to={to} aria-current={active ? 'page' : undefined} className={cx('relative flex min-h-[64px] flex-col items-center justify-center gap-1 text-[12px] font-medium', active ? 'text-teal-600' : 'text-navy-400')}>
-              <Icon size={22} strokeWidth={active ? 2 : 1.7} />
-              {label}
-              {to === '/body' && due.length > 0 && <span className="absolute right-[30%] top-3 h-2 w-2 rounded-full bg-amber-500" aria-label={`${due.length} suivi à faire`} />}
-            </NavLink>
-          )
-        })}
+      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-8">{children}</main>
+
+      {/* Mobile nav */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
+        {NAV.filter((n) => ['/', '/body', '/timeline', '/follow-ups', '/reports'].includes(n.to)).map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium', isActive ? 'text-teal-700' : 'text-navy-400')}
+          >
+            <Icon size={20} strokeWidth={1.8} />
+            {label.replace('Health ', '')}
+            {to === '/follow-ups' && due.length > 0 && <span className="absolute right-[28%] top-1.5 h-2 w-2 rounded-full bg-amber-500" />}
+          </NavLink>
+        ))}
       </nav>
       <Toasts />
     </div>
