@@ -185,4 +185,125 @@ export const CONDITION_INFO: Record<string, ConditionInfo> = {
     selfCare: ['A heat pad or warm bath', 'Gentle exercise', PHARMACIST],
     seeSomeone: 'If pain is severe, changes, or stops you doing daily activities.',
   },
+  disc: {
+    symptoms: ['Back pain that started with bending, lifting or twisting', 'Often worse sitting, bending or coughing', 'May spread into the buttock or leg'],
+    selfCare: ['Keep gently active; short, frequent walks usually help more than bed rest', 'Change position often and avoid sitting for long stretches', 'Heat may ease muscle spasm', PHARMACIST],
+    seeSomeone: 'If leg pain is severe or lasts more than a few weeks, or you get weakness. Numbness around the groin or bladder/bowel changes need urgent care.',
+    riskId: 'low-back',
+  },
+  stenosis: {
+    symptoms: ['Heavy, aching or tingling legs after walking a while', 'Eases when you sit down or lean forward (for example on a shopping trolley)', 'More common after 50'],
+    selfCare: ['Regular walking within comfort, with rests', 'Cycling or exercises done leaning forward are often easier', 'Keep a note of how far you can walk before symptoms start'],
+    seeSomeone: 'Worth discussing with a GP, especially if walking distance is shrinking or you notice weakness.',
+  },
+  'shoulder-instability': {
+    symptoms: ['A feeling that the shoulder slips or is loose', 'Clicking or a dead-arm feeling with overhead movements', 'Often after an earlier dislocation or in overhead sports'],
+    selfCare: ['Avoid the positions that make it feel unstable for now', 'Shoulder-strengthening exercises are the usual first treatment, ideally guided by a physiotherapist'],
+    seeSomeone: 'If it has fully come out of joint, keeps slipping, or you notice numbness or weakness in the arm.',
+    riskId: 'shoulder-dislocation',
+  },
+  'olecranon-bursitis': {
+    symptoms: ['A soft, squashy swelling at the tip of the elbow', 'Usually only mildly painful', 'Often after leaning on the elbow a lot'],
+    selfCare: ['Avoid leaning on the elbow; use padding if you have to', 'A cold pack for 15–20 minutes a few times a day', 'Let it settle; many improve within weeks'],
+    seeSomeone: 'Promptly if it is hot, red, very painful or you have a fever, as it can become infected.',
+  },
+  'de-quervain': {
+    symptoms: ['Pain and swelling on the thumb side of the wrist', 'Worse gripping, pinching, lifting a baby or using a phone', 'Sharp pain with the thumb tucked into a fist'],
+    selfCare: ['Rest the thumb from the movements that trigger it where you can', 'A thumb splint from a pharmacy can help, especially at night', 'Cold packs to ease swelling'],
+    seeSomeone: 'If it hasn’t improved after a few weeks of rest and a splint.',
+  },
+  'thumb-oa': {
+    symptoms: ['Aching at the base of the thumb', 'Worse pinching, opening jars or turning keys', 'Stiffness and sometimes a bony bump'],
+    selfCare: ['Gadgets for jars, taps and keys reduce strain', 'Gentle thumb and hand exercises keep it moving', 'Warmth can ease stiffness; a splint can help during flare-ups'],
+    seeSomeone: 'If pain limits everyday tasks or the thumb becomes weak or misshapen.',
+  },
+  'trigger-finger': {
+    symptoms: ['A finger or thumb that clicks, catches or locks when bent', 'A tender lump at the base of the finger on the palm side', 'Often worse in the morning'],
+    selfCare: ['Rest from repetitive gripping', 'Gentle finger stretches', 'A small finger splint at night can help'],
+    seeSomeone: 'If the finger locks and is hard to straighten, or it isn’t improving.',
+  },
+  'inflammatory-arthritis': {
+    symptoms: ['Painful, swollen, stiff joints, often the same joints on both hands', 'Morning stiffness lasting more than 30 minutes', 'Tiredness or feeling generally unwell'],
+    selfCare: ['Keep a note of which joints are affected and how long stiffness lasts', 'Gentle movement and warmth can ease stiffness'],
+    seeSomeone: 'See a GP soon: early assessment and treatment make a real difference.',
+  },
+  'hip-impingement': {
+    symptoms: ['Pain in the groin or front of the hip', 'Clicking, catching or locking', 'Worse with deep bending, sitting low or twisting'],
+    selfCare: ['Avoid deep squats and very low chairs for now', 'Keep active with movements that don’t trigger it, such as swimming or flat walking'],
+    seeSomeone: 'If it keeps catching or limits sport or daily life; a physiotherapist or sports doctor can assess it.',
+  },
+  hamstring: {
+    symptoms: ['Sudden pain at the back of the thigh during sprinting or kicking', 'Tenderness or bruising', 'Pain when stretching or bending the knee against resistance'],
+    selfCare: ['Rest from running for the first days, then build back gradually', 'Cold packs early on, gentle movement as pain allows', 'Return to sport step by step; re-injury is common if you rush'],
+    seeSomeone: 'If you felt a pop, there is large bruising, or you can’t walk normally.',
+    riskId: 'hamstring',
+  },
+  claudication: {
+    symptoms: ['Calf pain, cramp or tiredness after walking a set distance', 'Eases within minutes of resting', 'Cold feet or weak pulses in the feet'],
+    selfCare: ['Regular walking, stopping when it hurts and starting again, can improve walking distance', 'Not smoking is the single most helpful step'],
+    seeSomeone: 'Book a GP appointment: they can check the circulation in your legs. A cold, pale or numb foot needs urgent care.',
+  },
+  'night-cramps': {
+    symptoms: ['Sudden, tight, painful calf muscle at night', 'Lasts seconds to minutes', 'The muscle may feel sore afterwards'],
+    selfCare: ['Stretch the calf by pulling your toes towards you during a cramp', 'Regular calf stretches before bed', 'Drink enough through the day'],
+    seeSomeone: 'If cramps are frequent, disturb your sleep a lot, or come with swelling or weakness.',
+  },
+  'patellar-tendinopathy': {
+    symptoms: ['Pain just below the kneecap', 'Worse jumping, running, squatting or on stairs', 'Often stiff after rest'],
+    selfCare: ['Reduce jumping and running load for a while rather than stopping completely', 'Gradual strengthening of the thigh muscles helps most people'],
+    seeSomeone: 'If it doesn’t improve with reduced load over several weeks; a physiotherapist can guide loading exercises.',
+  },
+  acl: {
+    symptoms: ['A pop at the time of a twist or landing', 'Swelling within a few hours', 'The knee feels unstable or gives way'],
+    selfCare: ['Rest, cold packs and keeping the leg raised in the first days', 'Avoid twisting and sport until it has been assessed'],
+    seeSomeone: 'See a GP or sports doctor soon after the injury; early assessment guides the best recovery plan.',
+    riskId: 'acl',
+  },
+  'bakers-cyst': {
+    symptoms: ['A swelling or tight feeling behind the knee', 'Often linked to another knee problem such as arthritis', 'May be more noticeable when standing'],
+    selfCare: ['Treating the underlying knee problem usually settles it', 'Cold packs and rest from activities that aggravate the knee'],
+    seeSomeone: 'Urgently if the calf suddenly becomes swollen, red or painful, as this needs checking for a clot.',
+  },
+  'ankle-instability': {
+    symptoms: ['The ankle keeps giving way, especially on uneven ground', 'A history of more than one sprain', 'Ongoing aching or swelling'],
+    selfCare: ['Balance exercises (for example standing on one leg) and calf strengthening', 'Supportive footwear on uneven ground; an ankle brace for sport'],
+    seeSomeone: 'If it keeps giving way despite exercises; a physiotherapist or sports doctor can help.',
+    riskId: 'ankle-sprain',
+  },
+  mortons: {
+    symptoms: ['Burning or tingling between the toes, often the third and fourth', 'A feeling of standing on a pebble', 'Worse in tight or high-heeled shoes'],
+    selfCare: ['Wider, low-heeled shoes with room for the toes', 'Take shoes off and massage the foot when it flares', 'Soft insoles or pads can help'],
+    seeSomeone: 'If it doesn’t settle with footwear changes; a podiatrist can advise.',
+  },
+  gout: {
+    symptoms: ['Sudden, very painful joint, often the big toe', 'Red, hot and swollen skin over the joint', 'Often starts at night'],
+    selfCare: ['Rest and raise the foot; keep bedsheets off it', 'Cold packs and plenty of water', 'Limiting alcohol and sugary drinks can reduce attacks'],
+    seeSomeone: 'See a GP soon to confirm it. Urgently if you have a fever or feel unwell, as a hot joint can also be an infection.',
+  },
+  neuropathy: {
+    symptoms: ['Tingling, numbness or burning, starting in the toes of both feet', 'Can slowly spread up the feet', 'Balance may feel less steady'],
+    selfCare: ['Check your feet daily for cuts or sores you may not feel', 'Wear well-fitting shoes and avoid walking barefoot'],
+    seeSomeone: 'Book a GP appointment: simple blood tests can find treatable causes.',
+  },
+  cluster: {
+    symptoms: ['Severe pain around or behind one eye', 'Lasts from 15 minutes to a few hours, often at the same time of day', 'Watery or red eye, blocked nose or drooping eyelid on the same side'],
+    selfCare: ['Keep a diary of when attacks happen', 'Avoid alcohol during a cluster period, as it often triggers attacks'],
+    seeSomeone: 'See a GP: specific treatments exist and can be very effective.',
+  },
+  'medication-overuse': {
+    symptoms: ['Headaches on most days', 'Using pain relief on 10–15 or more days a month', 'Headaches that return as the pain relief wears off'],
+    selfCare: ['Keep a headache and pain-relief diary', 'Don’t stop suddenly without advice'],
+    seeSomeone: 'Talk to a GP or pharmacist, who can help you plan how to reduce pain relief safely.',
+  },
+  cervicogenic: {
+    symptoms: ['Headache that starts in the neck and spreads forward', 'Usually on one side', 'Worse with certain neck positions'],
+    selfCare: ['Regular breaks from screens and gentle neck movements', 'Check your screen height and pillow'],
+    seeSomeone: 'If headaches are frequent or getting worse; a physiotherapist can assess the neck.',
+    riskId: 'neck',
+  },
+  gallstones: {
+    symptoms: ['Pain under the right ribs or upper middle tummy', 'Often after fatty meals, lasting from minutes to hours', 'May spread to the back or right shoulder'],
+    selfCare: ['Smaller, lower-fat meals may reduce attacks', 'Note when attacks happen and what you ate'],
+    seeSomeone: 'See a GP. Urgently if you have a fever, yellow skin or eyes, or pain that doesn’t ease.',
+  },
 }

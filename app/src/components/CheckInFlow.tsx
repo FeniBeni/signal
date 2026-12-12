@@ -6,7 +6,7 @@ import { recoveryPlan } from '../lib/recovery'
 import { EMERGENCY_NUMBERS, redFlagsFor } from '../lib/safety'
 import { uid, useStore } from '../lib/store'
 import type { Frequency, FunctionalImpact, HealthObservation, Side, Trend, YesNoUnsure } from '../lib/types'
-import { formatAnswer, questionsFor, type Answers } from '../lib/questions'
+import { answerFlags, formatAnswer, LIFE_IDS, questionsFor, type Answers } from '../lib/questions'
 import { formatResult, selfTestsFor } from '../lib/selftests'
 import { CoursePlan } from './CoursePlan'
 import { PossibleConditionsCard } from './PossibleConditions'
@@ -64,6 +64,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   // Adaptive path: skip questions whose answers we already know.
   const startedToday = onset === 'today' || (onset === 'custom' && customDate === isoDate(now))
   const visibleQuestions = questionsFor(regionId, sensation, answers)
+  const detailFlags = answerFlags(regionId, sensation, answers)
   const selfCheck = selfTestsFor({ regionId, sensation, intensity, impact, trend, answers })
   const showSelfTest = selfCheck.tests.length > 0 || (!!selfCheck.skipReason && !['chest', 'abdomen', 'head'].includes(regionId))
   const steps: Step[] = ['safety', 'what', 'details', 'when', 'intensity', 'impact', 'context', ...(showSelfTest ? (['selftest'] as Step[]) : []), 'review']
@@ -74,7 +75,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
     setAnswers((a) => {
       if (!multi) return { ...a, [id]: a[id] === v ? '' : v }
       const cur = Array.isArray(a[id]) ? (a[id] as string[]) : []
-      const exclusive = /^(No clear pattern|None of these|Nothing so far|Nothing I can tell)$/
+      const exclusive = /^(No clear pattern|None of these|Nothing so far|Nothing I can tell|No weakness|Nothing yet|No)$/
       const next = cur.includes(v) ? cur.filter((x) => x !== v) : exclusive.test(v) ? [v] : [...cur.filter((x) => !exclusive.test(x)), v]
       return { ...a, [id]: next }
     })
@@ -145,6 +146,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
             </p>
           </div>
         </div>
+        <FlagNotes flags={answerFlags(saved.regionId, saved.sensation, saved.details ?? {})} />
         <div className="mt-5 space-y-3">
           <PossibleConditionsCard observation={saved} />
           <ProfessionalSuggestionCard observation={saved} />
@@ -234,14 +236,18 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
         )}
 
         {step === 'details' && (
-          <Q title={`A few questions about your ${region.name.toLowerCase()}`} sub="These help describe the pattern. Skip any you're not sure about.">
+          <Q title={`About your ${region.name.toLowerCase()}`} sub="Each answer can open more specific questions, so the picture fits you. Skip any you're not sure about.">
             <div className="space-y-5">
-              {visibleQuestions.map((q) => (
-                <div key={q.id} className="animate-fade-up">
+              {visibleQuestions.map((q, i) => (
+                <div key={q.id} className={cx('animate-fade-up', q.why && 'border-l-2 border-teal-200 pl-3')}>
+                  {LIFE_IDS.has(q.id) && !LIFE_IDS.has(visibleQuestions[i - 1]?.id ?? '') && (
+                    <p className="-mt-1 mb-4 border-t border-line pt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-navy-400">About your day-to-day</p>
+                  )}
                   <p className="mb-2 text-[13px] font-medium text-navy-700">
                     {q.label}
                     {q.multi && <span className="ml-1 font-normal text-navy-400">(pick any)</span>}
                   </p>
+                  {q.why && <p className="-mt-1 mb-2 text-[11.5px] text-navy-400">{q.why}</p>}
                   <div className="flex flex-wrap gap-2">
                     {q.options.map((o) => (
                       <Chip key={o} selected={q.multi ? Array.isArray(answers[q.id]) && (answers[q.id] as string[]).includes(o) : answers[q.id] === o} onClick={() => setAnswer(q.id, o, q.multi)}>
@@ -252,6 +258,8 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
                 </div>
               ))}
             </div>
+            <FlagNotes flags={detailFlags} />
+            <p className="mt-4 text-[12px] text-navy-400">{Object.values(answers).filter((v) => (Array.isArray(v) ? v.length : v)).length} answered · questions adapt as you go</p>
           </Q>
         )}
 
@@ -424,6 +432,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
                   <Row key={t.id} k={t.name} v={formatResult(t.id, results[t.id])} />
                 ))}
             </dl>
+            <FlagNotes flags={detailFlags} />
 
             {highIntensityHint && (
               <div className="mt-4 flex gap-3 rounded-xl bg-amber-100 p-3.5 text-[13px] text-navy-900 ring-1 ring-amber-200">
@@ -529,3 +538,17 @@ export function EmergencyPanel({ onBack, onClose }: { onBack?: () => void; onClo
 }
 
 export const daysSince = (iso: string, now: Date) => daysBetween(iso, now)
+
+function FlagNotes({ flags }: { flags: { level: 'urgent' | 'soon'; message: string }[] }) {
+  if (!flags.length) return null
+  return (
+    <div className="mt-5 space-y-2" role="alert">
+      {flags.map((f) => (
+        <div key={f.message} className={cx('rounded-xl border p-3 text-[13px] leading-relaxed', f.level === 'urgent' ? 'border-alert-600 bg-alert-100 text-alert-700' : 'border-amber-200 bg-amber-100 text-amber-600')}>
+          <span className="font-semibold">{f.level === 'urgent' ? 'Seek care now. ' : 'See a doctor soon. '}</span>
+          {f.message}
+        </div>
+      ))}
+    </div>
+  )
+}

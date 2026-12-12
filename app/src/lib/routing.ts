@@ -1,3 +1,4 @@
+import { answerFlags } from './questions'
 // Suggests which TYPE of healthcare professional a person could talk to about
 // what they recorded. It's routing guidance, not a diagnosis: it is based only
 // on body region, the kind of sensation and the reported effect on daily life.
@@ -42,12 +43,12 @@ export function suggestProfessional(o: HealthObservation): RoutingResult {
   const nerve = /tingling|numb|weakness/i.test(o.sensation)
   const skin = /skin/i.test(o.sensation)
   const swelling = /swelling/i.test(o.sensation)
-  const exercise = o.routineChanges.includes('New exercise') || o.routineChanges.includes('Minor knock or strain')
-  const desk = o.routineChanges.includes('More desk time')
   const d = o.details ?? {}
   const list = (k: string) => (Array.isArray(d[k]) ? (d[k] as string[]) : d[k] ? [String(d[k])] : [])
+  const exercise = o.routineChanges.includes('New exercise') || o.routineChanges.includes('Minor knock or strain') || list('started').includes('After more exercise') || list('training_change').length > 0 || list('activity').includes('Training for an event')
+  const desk = o.routineChanges.includes('More desk time') || list('day').includes('Mostly sitting')
   const unstableKnee = list('mechanical').some((m) => m === 'Locking or catching' || m === 'Giving way')
-  const afterInjury = /twist or fall/.test(String(d.started ?? ''))
+  const afterInjury = /twist or fall|knock/.test(String(d.started ?? ''))
   const radiating = /below the knee|Down the arm/.test(String(d.spread ?? ''))
   const morningHeel = o.regionId === 'feet' && list('worse_when').includes('First steps in the morning')
 
@@ -95,9 +96,19 @@ export function suggestProfessional(o: HealthObservation): RoutingResult {
     alternatives.push({ ...P.pharmacist, why: 'For quick advice on mild discomfort without an appointment.' })
   }
 
-  const timing: RoutingResult['timing'] = strong ? 'soon' : mild ? 'self-care' : 'routine'
-  const timingLabel =
-    timing === 'soon'
+  const flags = answerFlags(o.regionId, o.sensation, d)
+  const urgentFlag = flags.some((f) => f.level === 'urgent')
+  const soonFlag = flags.some((f) => f.level === 'soon')
+  if ((urgentFlag || soonFlag) && primary.id !== 'gp') {
+    alternatives.unshift(primary)
+    primary = { ...P.gp, why: 'Some of your answers are worth a doctor checking first. They can then guide you to the right specialist or therapist.' }
+  }
+  const timing: RoutingResult['timing'] = strong || urgentFlag || soonFlag ? 'soon' : mild ? 'self-care' : 'routine'
+  const timingLabel = urgentFlag
+    ? 'Some of your answers need urgent care: call 15 (SAMU) or 112, or go to an emergency department now.'
+    : soonFlag
+      ? 'Based on your answers, book to see a doctor within the next day or two, sooner if it gets worse.'
+      : timing === 'soon'
       ? 'Consider booking an appointment in the next few days, or sooner if it gets worse.'
       : timing === 'routine'
         ? 'Worth mentioning at an appointment, especially if it continues or comes back.'

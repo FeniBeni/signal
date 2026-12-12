@@ -1,9 +1,19 @@
-// Region-specific, adaptive follow-up questions for the check-in.
-// Each question can depend on the sensation or on earlier answers, so people
-// only see what is relevant. Answers are descriptive (where, when, what makes
-// it worse) and are stored on the observation as `details`.
+// Adaptive, branching follow-up questions for the check-in.
+// Every answer can open more specific follow-ups (placed right after the
+// question that triggered them), so two people who tap the same body area
+// get different, more personal question paths. Answers are descriptive and
+// stored on the observation as `details`. Some answers raise a safety flag
+// (urgent = seek care now, soon = see a doctor within a day or two).
+// Hackathon prototype: question wording and flags need clinical review.
 
 export type Answers = Record<string, string | string[]>
+type Ctx = { sensation: string; answers: Answers; regionId: string }
+
+export interface AnswerFlag {
+  match: string | RegExp
+  level: 'urgent' | 'soon'
+  message: string
+}
 
 export interface Question {
   id: string
@@ -11,12 +21,145 @@ export interface Question {
   multi?: boolean
   options: string[]
   /** Show only when this returns true. */
-  when?: (ctx: { sensation: string; answers: Answers }) => boolean
+  when?: (ctx: Ctx) => boolean
+  /** Short "why we ask" line, shown under the question when it was opened by an earlier answer. */
+  why?: string
+  flags?: AnswerFlag[]
 }
 
-const has = (a: Answers, id: string, v: string) => (Array.isArray(a[id]) ? (a[id] as string[]).includes(v) : a[id] === v)
-const isNerve = (s: string) => /tingling|numb|weakness/i.test(s)
+/* ----------------------------------------------------------------- helpers */
+
+const val = (a: Answers, id: string) => (Array.isArray(a[id]) ? (a[id] as string[]) : a[id] ? [a[id] as string] : [])
+export const has = (a: Answers, id: string, v: string | RegExp) => val(a, id).some((x) => (typeof v === 'string' ? x === v : v.test(x)))
+const answered = (a: Answers, id: string) => val(a, id).length > 0
+const isNerve = (s: string) => /tingling|numb|weakness|burning/i.test(s)
 const isStiff = (s: string) => /stiff/i.test(s)
+const MSK = new Set(['neck', 'shoulders', 'arms', 'elbows', 'wrists-hands', 'upper-back', 'lower-back', 'hips', 'thighs', 'knees', 'calves', 'ankles', 'feet'])
+const LIMBS = new Set(['shoulders', 'arms', 'elbows', 'wrists-hands', 'hips', 'thighs', 'knees', 'calves', 'ankles', 'feet'])
+const injured = (a: Answers) => has(a, 'started', /twist or fall|knock/)
+
+const URGENT_CARE = 'Please seek urgent care now: call 15 (SAMU) or 112, or go to an emergency department. Do not wait for a follow-up in SIGNAL.'
+const SEE_SOON = 'Please book to see a doctor within the next day or two, sooner if it gets worse.'
+
+/* ------------------------------------------------------- shared: how it began */
+
+const START: Question[] = [
+  {
+    id: 'started',
+    label: 'How did it start?',
+    options: ['Suddenly, during a movement', 'After a twist or fall', 'After a knock or blow', 'After more exercise', 'Gradually', 'Woke up with it', "Don't know"],
+  },
+  {
+    id: 'doing',
+    label: 'What were you doing when it started?',
+    why: 'You said it came on suddenly.',
+    options: ['Lifting something heavy', 'Bending or twisting', 'Sport or exercise', 'Reaching or stretching', 'Getting up', 'Nothing in particular'],
+    when: ({ answers }) => has(answers, 'started', 'Suddenly, during a movement'),
+  },
+  {
+    id: 'after_injury',
+    label: 'Straight afterwards, could you…',
+    why: 'You said it started with an injury.',
+    options: ['Carry on as normal', 'Carry on, but it hurt', 'Had to stop', "Couldn't put weight on it or use it"],
+    when: ({ answers }) => injured(answers),
+    flags: [{ match: "Couldn't put weight on it or use it", level: 'soon', message: `Not being able to put weight on or use a limb after an injury can mean a fracture and is worth an X-ray. ${SEE_SOON} A minor-injury unit can usually see you the same day.` }],
+  },
+  {
+    id: 'pop',
+    label: 'Did you hear or feel a pop or crack?',
+    why: 'You said it started with an injury.',
+    options: ['Yes', 'No', 'Not sure'],
+    when: ({ answers, regionId }) => injured(answers) && LIMBS.has(regionId),
+  },
+  {
+    id: 'swelling_when',
+    label: 'Did swelling or bruising appear?',
+    why: 'Swelling and how fast it appears says a lot after an injury.',
+    options: ['Within a few hours', 'The next day', 'Neither'],
+    when: ({ answers, regionId }) => injured(answers) && LIMBS.has(regionId),
+  },
+  {
+    id: 'deformity',
+    label: 'Does the area look out of shape, or is there a wound with bone visible?',
+    options: ['Yes', 'No'],
+    when: ({ answers, regionId }) => injured(answers) && LIMBS.has(regionId),
+    flags: [{ match: 'Yes', level: 'urgent', message: `A limb that looks out of shape after an injury needs to be seen straight away. ${URGENT_CARE}` }],
+  },
+  {
+    id: 'training_change',
+    label: 'What changed in your exercise?',
+    why: 'You said it started after more exercise.',
+    multi: true,
+    options: ['More distance or time', 'More speed or intensity', 'A new sport or activity', 'New shoes or equipment', 'Back after a break', 'Harder surface or hills'],
+    when: ({ answers }) => has(answers, 'started', 'After more exercise'),
+  },
+]
+
+/* --------------------------------------------------------- shared: nerves */
+
+const NERVE: Question[] = [
+  {
+    id: 'nerve_pattern',
+    label: 'Is the tingling or numbness constant, or does it come and go?',
+    why: 'You described a nerve-type feeling.',
+    options: ['Constant', 'Comes and goes', 'Only in certain positions'],
+    when: ({ sensation, answers }) => isNerve(sensation) || has(answers, 'leg_feel', /Tingling|Numbness/) || has(answers, 'arm_feel', /Tingling|Numbness/),
+  },
+  {
+    id: 'weakness',
+    label: 'Have you noticed any weakness?',
+    multi: true,
+    why: 'Weakness helps tell how much a nerve is involved.',
+    options: ['Dropping things', 'Foot catching or tripping', 'Hard to grip or do buttons', 'No weakness'],
+    when: ({ sensation, answers }) => isNerve(sensation) || has(answers, 'spread', /leg|arm/i),
+    flags: [{ match: /Dropping|Foot catching|Hard to grip/, level: 'soon', message: `New weakness should be checked by a doctor. ${SEE_SOON}` }],
+  },
+]
+
+/* ---------------------------------------------- shared: daily life and goals */
+
+const LIFE: Question[] = [
+  { id: 'day', label: 'What does a typical day involve for you?', options: ['Mostly sitting', 'Mostly on my feet', 'Physical or manual work', 'Driving a lot', 'A mix'] },
+  {
+    id: 'activity',
+    label: 'How active are you in a normal week?',
+    options: ['Hardly at all', 'Walking and light activity', 'Exercise 1–2 times', 'Exercise 3 or more times', 'Training for an event'],
+  },
+  {
+    id: 'sport',
+    label: 'What kind of exercise?',
+    why: 'You said you exercise regularly.',
+    multi: true,
+    options: ['Running', 'Gym or weights', 'Cycling', 'Racket sports', 'Team sports', 'Swimming', 'Yoga or pilates', 'Climbing', 'Other'],
+    when: ({ answers }) => has(answers, 'activity', /Exercise|Training/),
+  },
+  {
+    id: 'sleep',
+    label: 'Does it affect your sleep?',
+    options: ['No', 'Hard to get comfortable', 'Wakes me when I move', 'Wakes me even when I keep still'],
+    flags: [{ match: 'Wakes me even when I keep still', level: 'soon', message: `Pain that wakes you even when you are still, especially in the back, should be checked. ${SEE_SOON}` }],
+  },
+  {
+    id: 'tried',
+    label: 'What have you tried so far?',
+    multi: true,
+    options: ['Rest', 'Ice or heat', 'Stretching or exercises', 'Pain relief from a pharmacy', 'Seeing a professional', 'Nothing yet'],
+  },
+  {
+    id: 'tried_effect',
+    label: 'Did it help?',
+    why: 'Knowing what helped makes your notes more useful for a professional.',
+    options: ['Clearly helped', 'A little', 'Not at all', 'Made it worse'],
+    when: ({ answers }) => answered(answers, 'tried') && !has(answers, 'tried', 'Nothing yet'),
+  },
+  {
+    id: 'goal',
+    label: 'What would you most like to get back to?',
+    options: ['Sleeping well', 'Work', 'Sport or exercise', 'Walking comfortably', 'Looking after others', 'Everyday tasks'],
+  },
+]
+
+/* ---------------------------------------------------------------- regions */
 
 const WORSE_GENERIC: Question = {
   id: 'worse_when',
@@ -25,75 +168,208 @@ const WORSE_GENERIC: Question = {
   options: ['Morning', 'Evening', 'At night', 'Sitting', 'Standing', 'Walking', 'During activity', 'After activity', 'No clear pattern'],
 }
 
+const SPINE_SYSTEMIC: Question = {
+  id: 'systemic',
+  label: 'Alongside this, have you had any of these?',
+  multi: true,
+  options: ['Fever or night sweats', 'Weight loss without trying', 'Feeling generally unwell', 'None of these'],
+  flags: [{ match: /Fever|Weight loss|unwell/, level: 'soon', message: `Back or neck pain together with fever, weight loss or feeling unwell should be checked by a doctor. ${SEE_SOON}` }],
+}
+
 export const REGION_QUESTIONS: Record<string, Question[]> = {
   'lower-back': [
     { id: 'spread', label: 'Does it spread anywhere?', options: ['Stays in the back', 'Into the buttock', 'Down the leg, above the knee', 'Down the leg, below the knee'] },
-    { id: 'spread_side', label: 'Which leg?', options: ['Left', 'Right', 'Both'], when: ({ answers }) => /leg/.test(String(answers.spread ?? '')) },
+    { id: 'spread_side', label: 'Which leg?', why: 'You said it spreads down the leg.', options: ['Left', 'Right', 'Both'], when: ({ answers }) => has(answers, 'spread', /leg/) },
+    { id: 'leg_feel', label: 'What do you feel in the leg?', multi: true, why: 'You said it spreads down the leg.', options: ['Pain', 'Tingling or pins and needles', 'Numbness', 'Weakness', 'Burning'], when: ({ answers }) => has(answers, 'spread', /leg/) },
+    { id: 'leg_worse', label: 'Which is worse, the leg or the back?', options: ['The leg', 'About the same', 'The back'], when: ({ answers }) => has(answers, 'spread', /leg/) },
+    { id: 'cough', label: 'Does coughing or sneezing send it shooting down the leg?', options: ['Yes', 'No', 'Not sure'], when: ({ answers }) => has(answers, 'spread', /leg/) },
+    { id: 'walk_legs', label: 'Do your legs get heavy or painful after walking a while, easing when you sit or lean forward?', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'spread', /leg|buttock/) },
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Sitting', 'Standing', 'Bending forward', 'Leaning back', 'Lifting', 'Mornings', 'At night', 'No clear pattern'] },
-    { id: 'morning_stiffness', label: 'How long does morning stiffness last?', options: ['Under 30 minutes', '30 minutes or more', 'No morning stiffness'], when: ({ sensation }) => isStiff(sensation) },
+    { id: 'better_pos', label: 'Which position feels best?', why: 'You said sitting or bending makes it worse.', options: ['Walking or standing', 'Lying down', 'Leaning back', 'Nothing really'], when: ({ answers }) => has(answers, 'worse_when', /Sitting|Bending/) },
+    { id: 'morning_stiffness', label: 'How long does morning stiffness last?', options: ['Under 30 minutes', '30 minutes or more', 'No morning stiffness'], when: ({ sensation, answers }) => isStiff(sensation) || has(answers, 'worse_when', 'Mornings') },
     { id: 'eases_with', label: 'What helps?', multi: true, options: ['Moving around', 'Resting', 'Heat', 'Stretching', 'Nothing so far'] },
+    {
+      id: 'cauda',
+      label: 'Have you noticed any of these?',
+      multi: true,
+      options: ['Numbness around the genitals or between the buttocks', 'New trouble passing urine or controlling bladder or bowels', 'Numbness or weakness in both legs', 'None of these'],
+      flags: [{ match: /genitals|bladder|both legs/, level: 'urgent', message: `These symptoms with back pain can mean pressure on the nerves at the base of the spine (cauda equina), which needs emergency assessment. ${URGENT_CARE}` }],
+    },
+    SPINE_SYSTEMIC,
   ],
   'upper-back': [
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Sitting at a desk', 'Looking at a phone', 'Deep breaths', 'Lifting', 'Twisting', 'No clear pattern'] },
+    {
+      id: 'breath',
+      label: 'Are you also short of breath, or does it feel tight across the chest?',
+      why: 'You said deep breaths make it worse.',
+      options: ['Yes', 'No'],
+      when: ({ answers }) => has(answers, 'worse_when', 'Deep breaths'),
+      flags: [{ match: 'Yes', level: 'urgent', message: `Upper back pain with breathlessness or chest tightness needs to be checked straight away. ${URGENT_CARE}` }],
+    },
+    { id: 'point', label: 'Can you point to one spot, or is it more spread out?', options: ['One spot', 'Between the shoulder blades', 'Spread out'] },
     { id: 'eases_with', label: 'What helps?', multi: true, options: ['Moving around', 'Resting', 'Heat', 'Stretching', 'Nothing so far'] },
+    SPINE_SYSTEMIC,
   ],
   neck: [
     { id: 'spread', label: 'Does it spread anywhere?', options: ['Stays in the neck', 'Into the shoulder', 'Down the arm', 'Up into the head'] },
-    { id: 'arm_side', label: 'Which arm?', options: ['Left', 'Right', 'Both'], when: ({ answers }) => has(answers, 'spread', 'Down the arm') },
+    { id: 'arm_side', label: 'Which arm?', why: 'You said it spreads down the arm.', options: ['Left', 'Right', 'Both'], when: ({ answers }) => has(answers, 'spread', 'Down the arm') },
+    { id: 'arm_feel', label: 'What do you feel in the arm?', multi: true, why: 'You said it spreads down the arm.', options: ['Pain', 'Tingling or pins and needles', 'Numbness', 'Weakness'], when: ({ answers }) => has(answers, 'spread', 'Down the arm') },
+    { id: 'head_start', label: 'Do headaches seem to start at the neck and move forward?', why: 'You said it spreads into the head.', options: ['Yes', 'No', 'Not sure'], when: ({ answers }) => has(answers, 'spread', 'Up into the head') },
+    { id: 'turn', label: 'Can you turn your head fully to both sides?', options: ['Yes', 'Partly', 'Hardly at all'] },
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Screen time', 'Turning the head', 'Looking up', 'Sleeping position', 'Stress', 'No clear pattern'] },
+    {
+      id: 'neck_fever',
+      label: 'Do you also have a high temperature, a bad headache, or does light hurt your eyes?',
+      options: ['Yes', 'No'],
+      when: ({ sensation, answers }) => isStiff(sensation) || has(answers, 'turn', 'Hardly at all'),
+      flags: [{ match: 'Yes', level: 'urgent', message: `A stiff neck with fever, a bad headache or sensitivity to light needs urgent assessment. ${URGENT_CARE}` }],
+    },
+    SPINE_SYSTEMIC,
   ],
   shoulders: [
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Raising the arm overhead', 'Reaching behind the back', 'Lying on that side', 'Carrying', 'Sport', 'No clear pattern'] },
+    { id: 'arc', label: 'Is it most painful partway up as you raise your arm, then easier near the top?', why: 'You said raising the arm hurts.', options: ['Yes', 'No', 'Not sure'], when: ({ answers }) => has(answers, 'worse_when', 'Raising the arm overhead') },
+    { id: 'reach', label: 'Can you lift the arm all the way up on its own?', options: ['Yes', 'Only with help from the other arm', 'No'] },
+    { id: 'stiff_both', label: 'Is the shoulder stiff even when someone else lifts the arm for you?', why: 'You said you can’t lift it fully on its own.', options: ['Yes, it is stuck', 'No, it goes up with help', 'Not tried'], when: ({ answers }) => has(answers, 'reach', /help|No/) },
     { id: 'night', label: 'Does it wake you at night?', options: ['Yes', 'Sometimes', 'No'] },
+    { id: 'clicking', label: 'Does it click, catch or feel like it slips?', options: ['Clicks', 'Catches', 'Feels like it slips out', 'None of these'] },
   ],
-  arms: [WORSE_GENERIC],
+  arms: [WORSE_GENERIC, { id: 'where_arm', label: 'Where in the arm?', options: ['Upper arm', 'Forearm', 'Along the whole arm'] }],
   elbows: [
     { id: 'where', label: 'Which part of the elbow?', options: ['Outer side', 'Inner side', 'Back', 'Hard to say'] },
+    { id: 'grip', label: 'Does gripping a cup or shaking hands hurt?', why: 'You pointed to the side of the elbow.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', /Outer|Inner/) },
+    { id: 'olecranon', label: 'Is there a soft swelling at the tip of the elbow?', why: 'You pointed to the back of the elbow.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', 'Back') },
+    { id: 'repetitive', label: 'Do you do a lot of repeated arm or wrist movements?', multi: true, options: ['At work', 'Racket sports or golf', 'Climbing or gym', 'Hobbies (gardening, DIY, music)', 'No'] },
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Gripping', 'Lifting', 'Typing or using a mouse', 'Sport', 'Leaning on it', 'No clear pattern'] },
   ],
   'wrists-hands': [
     { id: 'fingers', label: 'Which fingers are affected?', options: ['Thumb, index and middle', 'Ring and little finger', 'Whole hand', 'Not the fingers'], when: ({ sensation }) => isNerve(sensation) },
-    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Typing or using a mouse', 'Phone use', 'Gripping', 'At night', 'Mornings', 'No clear pattern'] },
-    { id: 'shake_relief', label: 'Does shaking or moving the hand ease it?', options: ['Yes', 'No', "Haven't noticed"], when: ({ sensation }) => isNerve(sensation) },
+    { id: 'shake_relief', label: 'Does shaking or moving the hand ease it?', why: 'You described tingling or numbness.', options: ['Yes', 'No', "Haven't noticed"], when: ({ sensation }) => isNerve(sensation) },
+    { id: 'where_hand', label: 'Where is it worst?', options: ['Base of the thumb', 'Thumb side of the wrist', 'Little-finger side of the wrist', 'Finger joints', 'Palm'], when: ({ sensation }) => !isNerve(sensation) },
+    { id: 'thumb_fist', label: 'Does it hurt to make a fist with your thumb tucked inside, then bend the wrist towards the little finger?', why: 'You pointed to the thumb side of the wrist.', options: ['Yes, sharply', 'A little', 'No', "Haven't tried"], when: ({ answers }) => has(answers, 'where_hand', 'Thumb side of the wrist') },
+    { id: 'finger_lock', label: 'Does a finger catch, click or lock when you bend it?', why: 'You pointed to the fingers or palm.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where_hand', /Finger joints|Palm/) },
+    { id: 'hand_stiff', label: 'Are your finger joints stiff in the morning?', why: 'You pointed to the finger joints.', options: ['Under 30 minutes', '30 minutes or more', 'No'], when: ({ answers }) => has(answers, 'where_hand', 'Finger joints') },
+    { id: 'both_hands', label: 'Are the same joints affected on both hands, or are they swollen?', options: ['Both hands', 'Swollen joints', 'Both hands and swollen', 'No'], when: ({ answers }) => has(answers, 'where_hand', 'Finger joints') },
+    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Typing or using a mouse', 'Phone use', 'Gripping', 'At night', 'Mornings', 'Lifting a baby or child', 'No clear pattern'] },
   ],
   chest: [
+    {
+      id: 'exertion',
+      label: 'Does it come on with exertion, like walking uphill or climbing stairs?',
+      options: ['Yes', 'No', 'Not sure'],
+      flags: [{ match: /Yes|Not sure/, level: 'urgent', message: `Chest discomfort that comes on with exertion needs prompt medical assessment. If it is happening now or spreading to the arm, jaw or back, ${URGENT_CARE.toLowerCase()}` }],
+    },
     { id: 'related_to', label: 'Does it seem linked to anything?', multi: true, options: ['Pressing on the area', 'Certain movements', 'Eating', 'Breathing in', 'Nothing I can tell'] },
   ],
   abdomen: [
     { id: 'where', label: 'Where exactly?', options: ['Upper', 'Around the belly button', 'Lower', 'One side', 'All over'] },
-    { id: 'related_to', label: 'Does it seem linked to anything?', multi: true, options: ['Meals', 'Certain foods', 'Bowel movements', 'Periods', 'Stress', 'Nothing I can tell'] },
+    { id: 'which_side', label: 'Which side?', why: 'You said it’s on one side.', options: ['Right', 'Left'], when: ({ answers }) => has(answers, 'where', 'One side') },
+    { id: 'char', label: 'What does it feel like?', options: ['Cramping', 'Burning', 'Sharp', 'Dull ache', 'Bloated'] },
+    { id: 'related_to', label: 'Does it seem linked to anything?', multi: true, options: ['Meals', 'Fatty foods', 'Certain foods', 'Bowel movements', 'Periods', 'Stress', 'Nothing I can tell'] },
+    { id: 'bowel', label: 'Any change in your bowel habits?', options: ['Looser', 'Harder or less often', 'Alternating', 'No change'] },
+    { id: 'eases_bowel', label: 'Does going to the toilet ease it?', why: 'You noticed a change in bowel habits.', options: ['Yes', 'No', 'Sometimes'], when: ({ answers }) => answered(answers, 'bowel') && !has(answers, 'bowel', 'No change') },
+    {
+      id: 'abdo_red',
+      label: 'Have you had any of these?',
+      multi: true,
+      options: ['Blood in poo or black, tarry poo', 'Vomiting blood', 'Severe pain that keeps getting worse', 'Weight loss without trying', 'None of these'],
+      flags: [
+        { match: /Blood|Vomiting|Severe/, level: 'urgent', message: `These symptoms need urgent assessment. ${URGENT_CARE}` },
+        { match: 'Weight loss without trying', level: 'soon', message: `Unexplained weight loss with tummy symptoms should be checked. ${SEE_SOON}` },
+      ],
+    },
   ],
   head: [
     { id: 'where', label: 'Where do you feel it?', options: ['Forehead', 'Temples', 'Back of the head', 'One side', 'All over', 'Behind the eyes'] },
+    { id: 'char', label: 'What does it feel like?', options: ['Tight band or pressure', 'Throbbing or pulsing', 'Stabbing', 'Dull ache'] },
     { id: 'how_often', label: 'How often does it happen?', options: ['First time', 'A few times a month', 'Weekly', 'Several times a week', 'Daily'] },
-    { id: 'linked_to', label: 'Does it seem linked to anything?', multi: true, options: ['Screen time', 'Little sleep', 'Stress', 'Skipped meals', 'Not drinking enough', 'Alcohol', 'Nothing I can tell'] },
+    { id: 'length', label: 'How long does each one last?', options: ['Under an hour', 'A few hours', 'Most of the day', 'More than a day'], when: ({ answers }) => answered(answers, 'how_often') && !has(answers, 'how_often', 'First time') },
+    { id: 'with', label: 'Does it come with any of these?', multi: true, options: ['Feeling sick', 'Light bothers me', 'Noise bothers me', 'Zigzags or flashing lights before it', 'Watery eye or blocked nose on one side', 'None of these'] },
+    { id: 'relief_days', label: 'On how many days a month do you take pain relief for it?', why: 'You said it happens often.', options: ['Fewer than 10', '10 to 15', 'More than 15'], when: ({ answers }) => has(answers, 'how_often', /Weekly|Several|Daily/) },
+    { id: 'linked_to', label: 'Does it seem linked to anything?', multi: true, options: ['Screen time', 'Little sleep', 'Stress', 'Skipped meals', 'Not drinking enough', 'Alcohol', 'Periods', 'Nothing I can tell'] },
+    {
+      id: 'head_red',
+      label: 'Has any of this happened?',
+      multi: true,
+      options: ['It came on suddenly, like a thunderclap', 'It is the worst headache I have ever had', 'New weakness, confusion or trouble speaking', 'It started after a head injury', 'None of these'],
+      flags: [{ match: /thunderclap|worst|weakness|head injury/, level: 'urgent', message: `A sudden, severe headache, or one with weakness, confusion or after a head injury, needs emergency assessment. ${URGENT_CARE}` }],
+    },
   ],
   hips: [
     { id: 'where', label: 'Where exactly?', options: ['Groin / front', 'Outer side', 'Buttock', 'Hard to say'] },
-    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Walking', 'Stairs', 'Sitting long', 'Getting up from a chair', 'Lying on that side', 'No clear pattern'] },
+    { id: 'socks', label: 'Is putting on socks or shoes on that side harder than before?', why: 'You pointed to the groin or front of the hip.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', 'Groin / front') },
+    { id: 'hip_click', label: 'Does the hip click, catch or lock?', why: 'You pointed to the groin or front of the hip.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', 'Groin / front') },
+    { id: 'outer_tender', label: 'Is it tender when you press on the bony point of the outer hip?', why: 'You pointed to the outer hip.', options: ['Yes', 'No', 'Not sure'], when: ({ answers }) => has(answers, 'where', 'Outer side') },
+    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Walking', 'Stairs', 'Sitting long', 'Getting up from a chair', 'Lying on that side', 'Crossing the legs', 'No clear pattern'] },
+    { id: 'hip_stiff', label: 'Is it stiff in the morning or after sitting?', options: ['Under 30 minutes', '30 minutes or more', 'No'] },
   ],
-  thighs: [WORSE_GENERIC],
+  thighs: [WORSE_GENERIC, { id: 'where_thigh', label: 'Where in the thigh?', options: ['Front', 'Back (hamstring)', 'Inner (groin muscle)', 'Outer side'] }],
   knees: [
-    { id: 'started', label: 'How did it start?', options: ['After a twist or fall', 'After more exercise', 'Gradually', "Don't know"] },
+    { id: 'where_knee', label: 'Where in the knee?', options: ['Front / around the kneecap', 'Just below the kneecap', 'Inner side', 'Outer side', 'Back of the knee', 'All over'] },
     { id: 'mechanical', label: 'Have you noticed any of these?', multi: true, options: ['Swelling', 'Locking or catching', 'Giving way', 'Clicking', 'None of these'] },
-    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Stairs', 'Squatting', 'Running', 'Kneeling', 'Sitting long', 'No clear pattern'] },
+    { id: 'swell_speed', label: 'How quickly did it swell?', why: 'You noticed swelling.', options: ['Within 2 hours', 'Over the next day', 'It comes and goes'], when: ({ answers }) => has(answers, 'mechanical', 'Swelling') },
+    { id: 'straighten', label: 'Can you fully straighten the knee?', why: 'You noticed locking or catching.', options: ['Yes', 'No, it gets stuck', 'Only with pain'], when: ({ answers }) => has(answers, 'mechanical', 'Locking or catching') },
+    { id: 'baker', label: 'Is there a lump or tight feeling behind the knee?', why: 'You pointed to the back of the knee.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where_knee', 'Back of the knee') },
+    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Stairs', 'Squatting', 'Running', 'Jumping', 'Kneeling', 'Sitting long', 'No clear pattern'] },
+    { id: 'knee_stiff', label: 'Is it stiff in the morning?', options: ['Under 30 minutes', '30 minutes or more', 'No'], when: ({ answers }) => has(answers, 'started', /Gradually|Don't know/) || answered(answers, 'worse_when') },
   ],
-  calves: [WORSE_GENERIC],
+  calves: [
+    WORSE_GENERIC,
+    {
+      id: 'calf_swollen',
+      label: 'Is the calf swollen, warm, red or tender compared with the other leg?',
+      options: ['Yes', 'No'],
+      flags: [{ match: 'Yes', level: 'urgent', message: `A swollen, warm, red or tender calf can be a sign of a blood clot (DVT) and needs same-day assessment. ${URGENT_CARE}` }],
+    },
+    { id: 'travel', label: 'Any recent long journey, operation, or time mostly in bed?', why: 'You said the calf looks swollen or warm.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'calf_swollen', 'Yes') },
+    { id: 'walk_cramp', label: 'Does it come on after walking a set distance and ease within minutes of resting?', options: ['Yes', 'No'] },
+    { id: 'cramp_night', label: 'Do you get sudden, tight cramps at night?', options: ['Often', 'Sometimes', 'No'] },
+  ],
   ankles: [
-    { id: 'started', label: 'How did it start?', options: ['After a twist or fall', 'After more exercise', 'Gradually', "Don't know"] },
-    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Walking', 'Uneven ground', 'Running', 'End of the day', 'No clear pattern'] },
+    { id: 'where_ankle', label: 'Where in the ankle?', options: ['Outer side', 'Inner side', 'Back (Achilles tendon)', 'Front'] },
+    { id: 'achilles_am', label: 'Is the back of the ankle stiff for the first steps in the morning?', why: 'You pointed to the Achilles tendon.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where_ankle', 'Back (Achilles tendon)') },
+    { id: 'gives_way', label: 'Does the ankle feel like it gives way?', options: ['Often', 'Sometimes', 'No'] },
+    { id: 'prev_sprains', label: 'Have you sprained this ankle before?', options: ['Never', 'Once', 'Several times'] },
+    { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['Walking', 'Uneven ground', 'Running', 'Stairs', 'End of the day', 'No clear pattern'] },
   ],
   feet: [
-    { id: 'where', label: 'Where exactly?', options: ['Heel', 'Arch', 'Ball of the foot', 'Toes', 'Top of the foot'] },
+    { id: 'where', label: 'Where exactly?', options: ['Heel', 'Arch', 'Ball of the foot', 'Toes', 'Top of the foot'], when: ({ sensation }) => !isNerve(sensation) },
+    { id: 'big_toe', label: 'Is the big toe joint red, hot, swollen and very painful to touch?', why: 'You pointed to the toes.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', 'Toes'), flags: [{ match: 'Yes', level: 'soon', message: `A red, hot, swollen joint should be seen by a doctor, urgently if you also have a fever. ${SEE_SOON}` }] },
+    { id: 'between_toes', label: 'Do you feel burning or tingling between the toes, like a pebble in the shoe?', why: 'You pointed to the ball of the foot.', options: ['Yes', 'No'], when: ({ answers }) => has(answers, 'where', 'Ball of the foot') },
+    { id: 'feet_pattern', label: 'Where did the tingling or numbness start?', why: 'You described a nerve-type feeling.', options: ['Both feet, starting in the toes', 'One foot only', 'Hard to say'], when: ({ sensation }) => isNerve(sensation) },
     { id: 'worse_when', label: 'What makes it worse?', multi: true, options: ['First steps in the morning', 'After standing long', 'Walking', 'Certain shoes', 'Running', 'No clear pattern'] },
+    { id: 'shoes', label: 'What do you usually wear on your feet?', options: ['Supportive trainers', 'Flat shoes', 'Heels', 'Work or safety boots', 'Barefoot a lot'] },
   ],
 }
 
+/** Ids of the "your daily life" questions, shown in their own section. */
+export const LIFE_IDS = new Set(LIFE.map((q) => q.id))
+
+/* ------------------------------------------------------------ assembling */
+
+function allFor(regionId: string): Question[] {
+  const region = REGION_QUESTIONS[regionId] ?? [WORSE_GENERIC]
+  const list = MSK.has(regionId) ? [...START, ...region, ...NERVE, ...LIFE] : [...region, ...(regionId === 'head' ? LIFE.filter((q) => ['day', 'sleep', 'tried', 'tried_effect'].includes(q.id)) : [])]
+  const seen = new Set<string>()
+  return list.filter((q) => (seen.has(q.id) ? false : (seen.add(q.id), true)))
+}
+
 export const questionsFor = (regionId: string, sensation: string, answers: Answers) =>
-  (REGION_QUESTIONS[regionId] ?? [WORSE_GENERIC]).filter((q) => !q.when || q.when({ sensation, answers }))
+  allFor(regionId).filter((q) => !q.when || q.when({ sensation, answers, regionId }))
+
+/** Safety flags raised by the current answers (only for questions that are visible). */
+export function answerFlags(regionId: string, sensation: string, answers: Answers) {
+  const out: { level: 'urgent' | 'soon'; message: string; question: string }[] = []
+  for (const q of questionsFor(regionId, sensation, answers)) {
+    for (const f of q.flags ?? []) {
+      if (has(answers, q.id, f.match) && !out.some((o) => o.message === f.message)) out.push({ level: f.level, message: f.message, question: q.label })
+    }
+  }
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'urgent' ? -1 : 1))
+}
 
 export const formatAnswer = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(', ') : v ?? '')
 
 /** Short labels for reports and details. */
-export const questionLabel = (regionId: string, id: string) =>
-  (REGION_QUESTIONS[regionId] ?? [WORSE_GENERIC]).find((q) => q.id === id)?.label ?? id
+export const questionLabel = (regionId: string, id: string) => allFor(regionId).find((q) => q.id === id)?.label ?? id
