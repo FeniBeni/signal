@@ -20,6 +20,29 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
   const [busy, setBusy] = useState(false);
   const [mood, setMood] = useState<EliasMood>('idle');
   const listRef = useRef<HTMLDivElement>(null);
+  // Bumped on every reset so a reply that arrives after the chat was closed is dropped.
+  const session = useRef(0);
+
+  /** Close the chat and start a fresh conversation next time it opens. */
+  const closeAndReset = () => {
+    session.current += 1;
+    setOpen(false);
+    setMessages([WELCOME]);
+    setInput('');
+    setBusy(false);
+    setMood('idle');
+  };
+
+  // Leaving the current screen (route change) also closes and resets the chat.
+  useEffect(() => {
+    const onRoute = () => closeAndReset();
+    window.addEventListener('hashchange', onRoute);
+    window.addEventListener('popstate', onRoute);
+    return () => {
+      window.removeEventListener('hashchange', onRoute);
+      window.removeEventListener('popstate', onRoute);
+    };
+  }, []);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -33,7 +56,7 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeAndReset();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -52,7 +75,9 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
     setInput('');
     setBusy(true);
     setMood(isEmergency(q) ? 'speaking' : 'noting');
+    const mySession = session.current;
     const reply = await askElias(next);
+    if (mySession !== session.current) return; // chat was closed meanwhile
     setMessages((m) => [...m, reply]);
     setBusy(false);
     setMood('speaking');
@@ -65,7 +90,8 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
   }
 
   const toggle = () => {
-    setOpen((o) => !o);
+    if (open) closeAndReset();
+    else setOpen(true);
     setGreeting(false);
   };
 
@@ -78,7 +104,7 @@ export function AssistantWidget({ defaultOpen = false }: { defaultOpen?: boolean
               <h2>Élias</h2>
               <p>Health companion · not a doctor</p>
             </div>
-            <button className="elias-icon-btn" onClick={() => setOpen(false)} aria-label="Close">
+            <button className="elias-icon-btn" onClick={closeAndReset} aria-label="Close">
               <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
             </button>
           </header>
