@@ -1,1 +1,1 @@
-Draco-compressed GLB body models (male `body.glb`, female `body-female.glb`) used by `src/features/body-map`. Loaded at runtime with relative URLs.
+Draco-compressed body models as self-contained glTF JSON (male `body.gltf.json`, female `body-female.gltf.json`; converted from the package GLBs because the artifact host does not serve .glb) used by `src/features/body-map`. Loaded at runtime with relative URLs.

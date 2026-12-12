@@ -20,7 +20,7 @@ import './body-map.css';
  * means intensity, risk or urgency.
  */
 // ?v= busts browsers that cached an older model; bump it whenever a .glb changes
-const MODELS = { male: 'models/body.glb?v=4', female: 'models/body-female.glb?v=4' } as const;
+const MODELS = { male: 'models/body.gltf.json?v=5', female: 'models/body-female.gltf.json?v=5' } as const;
 type ModelKey = keyof typeof MODELS;
 
 const SIDE_CHOICES: Laterality[] = ['left', 'right', 'bilateral', 'midline', 'unknown'];

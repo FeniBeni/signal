@@ -11,7 +11,7 @@ import { useStore } from '../lib/store'
 import type { BodyView, ObservationStatus, Side } from '../lib/types'
 import { cx, STATUS_META } from './ui'
 
-const MODELS = { male: 'models/body.glb?v=4', female: 'models/body-female.glb?v=4' } as const
+const MODELS = { male: 'models/body.gltf.json?v=5', female: 'models/body-female.gltf.json?v=5' } as const
 
 // Mesh region keys (team package) ↔ SIGNAL region ids.
 const TO_SIGNAL: Record<string, string> = {
