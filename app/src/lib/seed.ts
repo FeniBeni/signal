@@ -68,8 +68,10 @@ export function buildDemoState(today = new Date()): AppState {
     fu(head, 27, { progression: 'resolved', intensity: 0 }),
     fu(wrist, 6, { progression: 'unchanged', intensity: 2, functionalImpact: 'mild' }),
     // Due today: lower-back follow-up, and an upcoming knee follow-up.
-    { id: id('fu'), observationId: lb4.id, scheduledAt: at(-1, 9), status: 'scheduled' },
-    { id: id('fu'), observationId: knee.id, scheduledAt: at(3, 9), status: 'scheduled' },
+    { id: id('fu'), observationId: lb4.id, scheduledAt: at(-1, 9), status: 'scheduled', kind: 'peak', prompt: 'This is around when lower-back discomfort like yours is usually at its worst. How does it compare with when you recorded it?' },
+    { id: id('fu'), observationId: lb4.id, scheduledAt: at(3, 9), status: 'scheduled', kind: 'improving', prompt: 'By now, lower-back discomfort like this is usually starting to ease. Is it getting better?' },
+    { id: id('fu'), observationId: lb4.id, scheduledAt: at(10, 9), status: 'scheduled', kind: 'review', prompt: "Safety check: if your lower-back discomfort isn't clearly improving by now, it's a good time to talk to a professional. How is it?" },
+    { id: id('fu'), observationId: knee.id, scheduledAt: at(1, 9), status: 'scheduled', kind: 'settled', prompt: 'Discomfort like this has often settled by now. Has your knee discomfort gone?' },
   ]
 
   // Weekly functional check-ins over ~10 weeks. Mobility dips recently.

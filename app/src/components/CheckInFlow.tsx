@@ -2,11 +2,13 @@ import { AlertTriangle, ArrowLeft, Check, Phone } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { daysBetween, isoDate, addDays, relativeDays } from '../lib/dates'
 import { regionById, regionPhrase } from '../lib/regions'
-import { EMERGENCY_NUMBERS, FOLLOWUP_CAVEAT, redFlagsFor } from '../lib/safety'
+import { recoveryPlan } from '../lib/recovery'
+import { EMERGENCY_NUMBERS, redFlagsFor } from '../lib/safety'
 import { uid, useStore } from '../lib/store'
 import type { Frequency, FunctionalImpact, HealthObservation, Side, Trend, YesNoUnsure } from '../lib/types'
 import { formatAnswer, questionsFor, type Answers } from '../lib/questions'
 import { formatResult, selfTestsFor } from '../lib/selftests'
+import { CoursePlan } from './CoursePlan'
 import { PossibleConditionsCard } from './PossibleConditions'
 import { ProfessionalSuggestionCard } from './ProfessionalSuggestion'
 import { SelfTestCard } from './SelfTestCard'
@@ -25,12 +27,6 @@ const IMPACT: Array<{ id: FunctionalImpact; label: string; hint: string }> = [
   { id: 'mild', label: 'A little', hint: 'Noticeable, but I manage' },
   { id: 'moderate', label: 'Quite a bit', hint: 'Some tasks are harder or avoided' },
   { id: 'severe', label: 'A lot', hint: 'It stops me doing everyday things' },
-]
-const FOLLOW = [
-  { days: 1, label: 'Tomorrow' },
-  { days: 3, label: 'In 3 days' },
-  { days: 7, label: 'In a week' },
-  { days: 0, label: 'No reminder' },
 ]
 
 type Step = 'safety' | 'what' | 'details' | 'when' | 'intensity' | 'impact' | 'context' | 'selftest' | 'review'
@@ -61,7 +57,6 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
   const [trend, setTrend] = useState<Trend | ''>('')
   const [routine, setRoutine] = useState<string[]>([])
   const [discussed, setDiscussed] = useState<boolean | null>(null)
-  const [followIn, setFollowIn] = useState(3)
   const [saved, setSaved] = useState<HealthObservation | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
   const [results, setResults] = useState<Record<string, string | number>>({})
@@ -99,9 +94,9 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
     review: true,
   }
 
-  const save = () => {
+  const buildObservation = (): HealthObservation => {
     const nowIso = now.toISOString()
-    const observation: HealthObservation = {
+    return {
       id: uid('obs'),
       regionId,
       side,
@@ -124,8 +119,15 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
       ),
       selfTests: selfCheck.tests.filter((t) => results[t.id] !== undefined).map((t) => ({ testId: t.id, value: results[t.id], at: nowIso })),
     }
-    dispatch({ type: 'ADD_OBSERVATION', observation, followUpInDays: followIn || null })
-    notify('Observation saved', followIn ? `We'll check in with you ${FOLLOW.find((f) => f.days === followIn)?.label.toLowerCase()}.` : 'Added to your health timeline.')
+  }
+  const draftPlan = step === 'review' && sensation && frequency && impact ? recoveryPlan(buildObservation(), prior.length, now) : null
+
+  const save = () => {
+    const observation = buildObservation()
+    const plan = recoveryPlan(observation, prior.length, now)
+    dispatch({ type: 'ADD_OBSERVATION', observation, checkpoints: plan.checkpoints.map((c) => ({ kind: c.kind, date: c.date.toISOString(), prompt: c.prompt })) })
+    const first = plan.checkpoints[0]
+    notify('Observation saved', first ? `First check-in: ${first.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}.` : 'Added to your health timeline.')
     setSaved(observation)
   }
 
@@ -139,7 +141,7 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
           <div>
             <h3 className="text-[17px] font-semibold tracking-tight">Observation saved</h3>
             <p className="text-[13px] text-navy-500">
-              {followIn ? `We'll check in with you ${FOLLOW.find((f) => f.days === followIn)?.label.toLowerCase()}.` : 'Added to your health timeline.'}
+              Check-ins have been scheduled automatically from the expected course.
             </p>
           </div>
         </div>
@@ -430,15 +432,11 @@ export function CheckInFlow({ regionId, initialSide, onDone, onCancel }: Props) 
               </div>
             )}
 
-            <p className="mb-2 mt-6 text-[13px] font-medium text-navy-700">Check in with me again</p>
-            <div className="flex flex-wrap gap-2">
-              {FOLLOW.map((f) => (
-                <Chip key={f.days} selected={followIn === f.days} onClick={() => setFollowIn(f.days)}>
-                  {f.label}
-                </Chip>
-              ))}
-            </div>
-            <p className="mt-3 text-[12px] leading-relaxed text-navy-400">{FOLLOWUP_CAVEAT}</p>
+            {draftPlan && (
+              <div className="mt-5">
+                <CoursePlan plan={draftPlan} now={now} />
+              </div>
+            )}
           </Q>
         )}
       </div>

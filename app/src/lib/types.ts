@@ -49,10 +49,15 @@ export interface HealthObservation {
   selfTests?: SelfTestResult[]
 }
 
+export type FollowUpKind = 'peak' | 'improving' | 'settled' | 'review' | 'weekly' | 'manual'
+
 export interface FollowUp {
   id: string
   observationId: string
   scheduledAt: string
+  /** Which milestone of the expected course this check-in is for. */
+  kind?: FollowUpKind
+  prompt?: string
   completedAt?: string
   intensity?: number
   progression?: Progression

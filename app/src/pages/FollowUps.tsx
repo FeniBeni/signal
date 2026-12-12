@@ -41,7 +41,7 @@ export function FollowUps() {
     <div>
       <PageHeader
         title="Follow-Ups"
-        subtitle="Short check-ins that turn one-off entries into a continuous story."
+        subtitle="Check-ins are scheduled automatically around the expected course of each problem: when it is usually at its worst, when it should be easing, and when to get it checked."
         action={
           <Button
             onClick={() => {
@@ -69,7 +69,7 @@ export function FollowUps() {
                     </span>
                     <div className="flex-1">
                       <p className="text-[14px] text-navy-900">
-                        You recorded {regionPhrase(o.regionId)} discomfort {relativeDays(o.createdAt, now)}. How are you feeling today?
+                        {f.prompt ?? `You recorded ${regionPhrase(o.regionId)} discomfort ${relativeDays(o.createdAt, now)}. How are you feeling today?`}
                       </p>
                       <p className="text-[12px] text-navy-500">Due {relativeDays(f.scheduledAt, now)}</p>
                     </div>

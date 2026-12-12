@@ -18,3 +18,8 @@ After saving an observation, users want to know what it might be, who to see and
 - `app/src/lib/providers.ts` lists **fictional** practitioners with simulated availability; the in-app booking is a demo and is labelled as such.
 - Real booking needs a partner integration (e.g. Doctolib's partner programme). Until then, each list links to Doctolib's public search for the same specialty and city (Google Maps for pharmacies and occupational health).
 - We don't show real practitioners' names next to a booking that can't actually book.
+
+## Addendum — automatic follow-up plans
+- Users no longer choose reminder dates. `app/src/lib/recovery.ts` picks a typical course from what was recorded (region, sensation, onset, injury, triggers, recurrence, intensity) and schedules check-ins at its milestones: usually at its worst, usually easing, often settled, and a "see a professional if not improving by" safety net. Strong or worsening discomfort brings the safety net forward.
+- Follow-up answers are compared with the expected course ("easing more slowly than usual, consider booking"). Resolving cancels remaining check-ins, and worsening adds a check-in within 2 days.
+- Timeframes are general patterns (public health guidance level), shown with "usually/often" and a disclaimer; clinical review needed.

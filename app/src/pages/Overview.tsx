@@ -69,7 +69,7 @@ export function Overview() {
               <div className="flex items-start gap-2.5">
                 <CalendarClock size={17} className="mt-0.5 shrink-0 text-amber-600" />
                 <p className="text-[13px] leading-snug text-navy-900">
-                  You recorded {regionPhrase(due[0].observation.regionId)} discomfort {relativeDays(due[0].observation.createdAt, now)}. How are you feeling today?
+                  {due[0].followUp.prompt ?? `You recorded ${regionPhrase(due[0].observation.regionId)} discomfort ${relativeDays(due[0].observation.createdAt, now)}. How are you feeling today?`}
                 </p>
               </div>
               <Button variant="primary" size="sm" className="mt-3 w-full" onClick={() => setRespond(due[0].followUp)}>

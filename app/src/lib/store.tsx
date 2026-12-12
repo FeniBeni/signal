@@ -9,6 +9,7 @@ import type {
   AppState,
   Consultation,
   FollowUp,
+  FollowUpKind,
   FunctionalCheckin,
   FunctionalImpact,
   HealthObservation,
@@ -17,7 +18,7 @@ import type {
   SelfTestResult,
 } from './types'
 
-const STORAGE_KEY = 'signal.state.v1'
+const STORAGE_KEY = 'signal.state.v2'
 
 export const uid = (p = 'id') =>
   `${p}_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`
@@ -25,7 +26,7 @@ export const uid = (p = 'id') =>
 export const simulatedNow = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY)
 
 type Action =
-  | { type: 'ADD_OBSERVATION'; observation: HealthObservation; followUpInDays?: number | null }
+  | { type: 'ADD_OBSERVATION'; observation: HealthObservation; checkpoints?: Array<{ kind: FollowUpKind; date: string; prompt: string }> }
   | { type: 'UPDATE_OBSERVATION'; id: string; patch: Partial<HealthObservation> }
   | { type: 'DELETE_OBSERVATION'; id: string }
   | { type: 'ADD_NOTE'; observationId: string; text: string }
@@ -37,7 +38,6 @@ type Action =
       intensity: number
       functionalImpact: FunctionalImpact
       notes?: string
-      nextInDays?: number | null
       selfTests?: SelfTestResult[]
     }
   | { type: 'SKIP_FOLLOWUP'; id: string }
@@ -75,8 +75,8 @@ function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'ADD_OBSERVATION': {
       const followUps = [...state.followUps]
-      if (action.followUpInDays) {
-        followUps.push({ id: uid('fu'), observationId: action.observation.id, scheduledAt: scheduleAt(action.followUpInDays), status: 'scheduled' })
+      for (const c of action.checkpoints ?? []) {
+        followUps.push({ id: uid('fu'), observationId: action.observation.id, scheduledAt: c.date, kind: c.kind, prompt: c.prompt, status: 'scheduled' })
       }
       return { ...state, observations: [...state.observations, action.observation], followUps }
     }
@@ -112,11 +112,21 @@ function reducer(state: AppState, action: Action): AppState {
       if (!target) return state
       const followUps: FollowUp[] = state.followUps.map((f) =>
         f.id === action.id
-          ? { ...f, status: 'completed', completedAt: nowIso, progression: action.progression, intensity: action.intensity, functionalImpact: action.functionalImpact, notes: action.notes, selfTests: action.selfTests }
+          ? { ...f, status: 'completed' as const, completedAt: nowIso, progression: action.progression, intensity: action.intensity, functionalImpact: action.functionalImpact, notes: action.notes, selfTests: action.selfTests }
           : f,
       )
-      if (action.nextInDays && action.progression !== 'resolved') {
-        followUps.push({ id: uid('fu'), observationId: target.observationId, scheduledAt: scheduleAt(action.nextInDays), status: 'scheduled' })
+      if (action.progression === 'resolved') {
+        for (let i = 0; i < followUps.length; i++) {
+          const f = followUps[i]
+          if (f.observationId === target.observationId && f.status === 'scheduled') followUps[i] = { ...f, status: 'skipped' }
+        }
+      } else {
+        const pending = followUps.filter((f) => f.observationId === target.observationId && f.status === 'scheduled')
+        const soonest = pending.map((f) => new Date(f.scheduledAt).getTime()).sort((a, b) => a - b)[0]
+        const limit = now.getTime() + (action.progression === 'worsened' ? 2 : 7) * 86_400_000
+        if (!soonest || soonest > limit) {
+          followUps.push({ id: uid('fu'), observationId: target.observationId, scheduledAt: scheduleAt(action.progression === 'worsened' ? 2 : 7), kind: action.progression === 'worsened' ? 'review' : 'manual', status: 'scheduled' })
+        }
       }
       const observations = state.observations.map((o) =>
         o.id === target.observationId

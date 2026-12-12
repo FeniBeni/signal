@@ -95,7 +95,7 @@ function Notifications() {
               className="block w-full rounded-lg px-2 py-2.5 text-left hover:bg-canvas"
             >
               <p className="text-[13px] text-navy-900">
-                You recorded {regionPhrase(observation.regionId)} discomfort {relativeDays(observation.createdAt, now)}. How are you feeling today?
+                {followUp.prompt ?? `You recorded ${regionPhrase(observation.regionId)} discomfort ${relativeDays(observation.createdAt, now)}. How are you feeling today?`}
               </p>
               <p className="mt-0.5 text-[12px] font-medium text-teal-600">Check in →</p>
             </button>

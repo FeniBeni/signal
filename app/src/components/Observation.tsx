@@ -1,9 +1,11 @@
 import { CalendarPlus, CheckCircle2, ChevronRight, MessageSquarePlus, Stethoscope, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { formatDate, relativeDays } from '../lib/dates'
+import { daysBetween, formatDate, relativeDays } from '../lib/dates'
 import { followUpsFor, latestIntensity } from '../lib/insights'
 import { regionById, sideLabel } from '../lib/regions'
+import { courseFeedback, recoveryPlan } from '../lib/recovery'
 import { FOLLOWUP_CAVEAT } from '../lib/safety'
+import { CoursePlan } from './CoursePlan'
 import { useStore } from '../lib/store'
 import type { FollowUp, FunctionalImpact, HealthObservation, Progression } from '../lib/types'
 import { formatAnswer, questionLabel } from '../lib/questions'
@@ -88,6 +90,12 @@ export function ObservationDetail({ observation, onClose }: { observation: Healt
           </dl>
         )}
         <SelfTestHistory observation={o} />
+
+        {o.status !== 'resolved' && (
+          <div className="mt-5">
+            <CoursePlan plan={recoveryPlan(o, state.observations.filter((x) => x.regionId === o.regionId && x.id !== o.id && x.createdAt < o.createdAt).length, now)} now={now} followUps={fus} compact />
+          </div>
+        )}
 
         {o.status !== 'resolved' && (
           <div className="mt-5 space-y-3">
@@ -250,7 +258,6 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
   const [intensity, setIntensity] = useState<number | null>(null)
   const [impact, setImpact] = useState<FunctionalImpact | ''>('')
   const [notes, setNotes] = useState('')
-  const [next, setNext] = useState(3)
   const [results, setResults] = useState<Record<string, string | number>>({})
   if (!followUp || !o) return null
   const previous = selfTestHistory(state, o)
@@ -262,7 +269,6 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
     setIntensity(null)
     setImpact('')
     setNotes('')
-    setNext(3)
     setResults({})
   }
   const submit = () => {
@@ -273,7 +279,6 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
       intensity: progression === 'resolved' ? 0 : current,
       functionalImpact: progression === 'resolved' ? 'none' : ((impact || o.functionalImpact) as FunctionalImpact),
       notes: notes.trim() || undefined,
-      nextInDays: progression === 'resolved' ? null : next || null,
       selfTests: Object.entries(results).map(([testId, value]) => ({ testId, value, at: now.toISOString() })),
     })
     notify('Follow-up saved', progression === 'resolved' ? 'Marked as resolved. Glad to hear it.' : 'Added to this observation’s history.')
@@ -282,8 +287,17 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
   }
   return (
     <Modal open onClose={() => (reset(), onClose())} title="Follow-up check-in">
+      {followUp.kind && followUp.kind !== 'manual' && (
+        <p className="mb-2 inline-flex rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-teal-700">
+          Day {daysBetween(o.onsetDate, now)} · {{ peak: 'worst-point check', improving: 'should be easing', settled: 'often settled by now', review: 'safety check', weekly: 'weekly check-in' }[followUp.kind]}
+        </p>
+      )}
       <p className="text-[15px] text-navy-900">
-        You recorded <span className="font-medium">{observationTitle(o).toLowerCase()}</span> discomfort {relativeDays(o.createdAt, now)}. How are you feeling today?
+        {followUp.prompt ?? (
+          <>
+            You recorded <span className="font-medium">{observationTitle(o).toLowerCase()}</span> discomfort {relativeDays(o.createdAt, now)}. How are you feeling today?
+          </>
+        )}
       </p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {(['resolved', 'improved', 'unchanged', 'worsened'] as Progression[]).map((p) => (
@@ -310,16 +324,6 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
           <Field label="Anything that changed?" hint="optional">
             <input className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Better after a walk" />
           </Field>
-          <div>
-            <p className="mb-2 text-[13px] font-medium text-navy-700">Next check-in</p>
-            <div className="flex flex-wrap gap-2">
-              {[1, 3, 7, 0].map((d) => (
-                <Chip key={d} selected={next === d} onClick={() => setNext(d)}>
-                  {d === 0 ? 'None' : d === 1 ? 'Tomorrow' : `In ${d} days`}
-                </Chip>
-              ))}
-            </div>
-          </div>
           {canRepeat && progression !== 'worsened' && (
             <div>
               <p className="mb-2 text-[13px] font-medium text-navy-700">Repeat your self-check <span className="font-normal text-navy-400">(optional)</span></p>
@@ -347,14 +351,16 @@ export function FollowUpResponse({ followUp, onClose }: { followUp: FollowUp | n
               </div>
             </div>
           )}
-          {progression === 'worsened' && (
-            <p className="rounded-xl bg-amber-100 p-3 text-[13px] text-navy-900 ring-1 ring-amber-200">
-              Since it's getting worse, consider contacting a doctor or pharmacist rather than waiting for the next reminder.
-            </p>
-          )}
           <p className="text-[12px] text-navy-400">{FOLLOWUP_CAVEAT}</p>
         </div>
       )}
+      {progression &&
+        (() => {
+          const fb = courseFeedback(followUp.kind, progression)
+          return fb ? (
+            <p className={cx('animate-fade-up mt-4 rounded-xl p-3 text-[13px] text-navy-900', fb.tone === 'ok' ? 'bg-teal-50 ring-1 ring-teal-200' : 'bg-amber-100 ring-1 ring-amber-200')}>{fb.text}</p>
+          ) : null
+        })()}
       <div className="mt-6 flex justify-between border-t border-line pt-4">
         <Button
           variant="ghost"
